@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Help & Guide — FinTrack ZW{% endblock %}
+{% block topbar_title %}Help & User Guide{% endblock %}
+
+{% block extra_styles %}
+<style>
+  .help-nav { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:2rem; }
+  .help-nav a { padding:0.4rem 1rem; border-radius:20px; font-size:0.82rem; font-weight:600; text-decoration:none; background:var(--surface2); color:var(--text2); border:1px solid var(--border2); transition:all 0.2s; }
+  .help-nav a:hover { border-color:var(--gold); color:var(--gold); }
+  .help-section { scroll-margin-top:80px; margin-bottom:2.5rem; }
+  .help-section h2 { font-size:1.2rem; font-weight:800; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
+  .step { display:flex; gap:1rem; margin-bottom:1rem; align-items:flex-start; }
+  .step-num { width:32px; height:32px; border-radius:50%; background:var(--gold-dim); border:2px solid var(--gold-glow); color:var(--gold); font-weight:800; font-size:0.85rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:0.1rem; }
+  .step-body h4 { font-size:0.95rem; font-weight:700; margin-bottom:0.2rem; }
+  .step-body p  { font-size:0.875rem; color:var(--text2); line-height:1.6; }
+  .faq-item { border:1px solid var(--border); border-radius:var(--r-sm); margin-bottom:0.75rem; overflow:hidden; }
+  .faq-q { padding:1rem 1.25rem; font-weight:600; font-size:0.9rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:background 0.2s; }
+  .faq-q:hover { background:var(--surface2); }
+  .faq-a { padding:0 1.25rem 1rem; color:var(--text2); font-size:0.875rem; line-height:1.7; display:none; }
+  .faq-item.open .faq-a { display:block; }
+  .faq-item.open .faq-q { color:var(--gold); }
+  .tip-box { background:var(--gold-dim); border:1px solid var(--gold-glow); border-radius:var(--r-sm); padding:1rem 1.25rem; font-size:0.875rem; color:#fde68a; display:flex; gap:0.75rem; }
+  .feature-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+  .feature-card { background:var(--surface2); border:1px solid var(--border2); border-radius:var(--r-sm); padding:1.25rem; }
+  .feature-card .f-icon { font-size:1.5rem; margin-bottom:0.5rem; }
+  .feature-card h4 { font-size:0.9rem; font-weight:700; margin-bottom:0.35rem; }
+  .feature-card p { font-size:0.8rem; color:var(--text3); line-height:1.5; }
+  .mode-table { width:100%; border-collapse:collapse; font-size:0.875rem; }
+  .mode-table th { background:var(--surface2); padding:0.65rem 1rem; text-align:left; font-size:0.72rem; text-transform:uppercase; letter-spacing:1px; color:var(--text3); }
+  .mode-table td { padding:0.75rem 1rem; border-bottom:1px solid var(--border); }
+  .tick { color:var(--green); font-weight:700; }
+  .cross { color:var(--red); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>❓ Help & User Guide</h1>
+    <p>Everything you need to know about using FinTrack ZW</p>
+  </div>
+</div>
+
+<!-- Quick Nav -->
+<div class="help-nav">
+  <a href="#getting-started">🚀 Getting Started</a>
+  <a href="#modes">🔗 Tracking Modes</a>
+  <a href="#business">💼 Business Module</a>
+  <a href="#personal">💳 Personal Finance</a>
+  <a href="#analytics">📈 Analytics</a>
+  <a href="#insights">💡 Insights</a>
+  <a href="#faq">❓ FAQ</a>
+  <a href="#tips">🧠 Pro Tips</a>
+</div>
+
+<!-- GETTING STARTED -->
+<div class="help-section card" id="getting-started">
+  <h2>🚀 Getting Started</h2>
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <h4>Create Your Account</h4>
+      <p>Register with your name, email, and a password. Choose your preferred currency (USD, ZWG, or ZAR) and select your tracking mode.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <h4>Choose Your Mode</h4>
+      <p><strong>Business</strong> — for tracking business transactions only. <strong>Personal</strong> — for personal income and spending. <strong>Both</strong> — the full system with cross-analysis (recommended for most users).</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <h4>Add Your First Record</h4>
+      <p>Go to Business or Personal from the sidebar. Click the form, choose a record type (sale/expense or income/expense), enter the amount and date, and save.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <h4>View Your Dashboard</h4>
+      <p>The Dashboard shows your financial summary at a glance — total sales, expenses, profit, savings rate, and smart financial insights once you have enough data.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODES -->
+<div class="help-section card" id="modes">
+  <h2>🔗 Understanding Tracking Modes</h2>
+  <p style="color:var(--text2);font-size:0.875rem;margin-bottom:1.25rem;">
+    FinTrack ZW is designed around three modes. You can change your mode at any time in Settings.
+  </p>
+  <div style="overflow-x:auto;">
+    <table class="mode-table">
+      <thead><tr><th>Feature</th><th>Business</th><th>Personal</th><th>Both (Recommended)</th></tr></thead>
+      <tbody>
+        <tr><td>Track sales & revenue</td><td class="tick">✓</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+        <tr><td>Track business expenses</td><td class="tick">✓</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+        <tr><td>Profit calculation</td><td class="tick">✓</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+        <tr><td>Personal income tracking</td><td class="cross">✗</td><td class="tick">✓</td><td class="tick">✓</td></tr>
+        <tr><td>Personal spending categories</td><td class="cross">✗</td><td class="tick">✓</td><td class="tick">✓</td></tr>
+        <tr><td>Savings rate calculation</td><td class="cross">✗</td><td class="tick">✓</td><td class="tick">✓</td></tr>
+        <tr><td>Cross-analysis insights</td><td class="cross">✗</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+        <tr><td>Financial health score</td><td class="cross">✗</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- BUSINESS -->
+<div class="help-section card" id="business">
+  <h2>💼 Business Module</h2>
+  <p style="color:var(--text2);font-size:0.875rem;margin-bottom:1.25rem;">
+    The Business module helps you track every transaction in your business — from sales to stock purchases.
+  </p>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="f-icon">💰</div>
+      <h4>Recording Sales</h4>
+      <p>Select "Sale / Income", choose a category (Product Sale, Service, Wholesale), enter the amount and date. Use the description to note what was sold.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">💸</div>
+      <h4>Recording Expenses</h4>
+      <p>Select "Expense", choose a category (Stock, Transport, Rent, Labour, etc.), enter amount and date. This automatically reduces your net profit.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📊</div>
+      <h4>Profit Calculation</h4>
+      <p>Net Profit = Total Sales − Total Expenses. This is calculated automatically and shown on your dashboard in real time.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🗂️</div>
+      <h4>Expense Breakdown</h4>
+      <p>The donut chart shows which expense categories are costing you the most, helping you identify where to cut costs.</p>
+    </div>
+  </div>
+  <div class="tip-box mt-1">
+    <span>💡</span>
+    <span><strong>Zimbabwe Tip:</strong> If you use EcoCash for transactions, record those as "Product Sale" or "Service". For ZIMRA-registered businesses, use the description field to note invoice numbers for record-keeping.</span>
+  </div>
+</div>
+
+<!-- PERSONAL -->
+<div class="help-section card" id="personal">
+  <h2>💳 Personal Finance</h2>
+  <p style="color:var(--text2);font-size:0.875rem;margin-bottom:1.25rem;">
+    Track where your personal money comes from and where it goes. Know your savings rate.
+  </p>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="f-icon">💵</div>
+      <h4>Income Sources</h4>
+      <p>Record salary, freelance income, or business withdrawals. This builds a picture of your total earning capacity.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🛒</div>
+      <h4>Spending Categories</h4>
+      <p>Food, Transport, Rent, Utilities, School, Health, Savings, Entertainment — categorize every expense for better insight.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📈</div>
+      <h4>Savings Rate</h4>
+      <p>Savings Rate = (Income − Spending) ÷ Income × 100. The target is 20%. Below 10% is a warning zone.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🏷️</div>
+      <h4>Savings as a Category</h4>
+      <p>Record money put into a savings account or investment under the "Savings" expense category to track your saving discipline.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYTICS -->
+<div class="help-section card" id="analytics">
+  <h2>📈 Analytics & Reports</h2>
+  <p style="color:var(--text2);font-size:0.875rem;margin-bottom:1rem;">
+    The Analytics page provides charts and deeper summaries of your financial data.
+  </p>
+  <div class="step">
+    <div class="step-num">📊</div>
+    <div class="step-body">
+      <h4>Expense Categories Chart</h4>
+      <p>A doughnut chart showing the breakdown of your business expenses by category. Hover over segments to see amounts.</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">📅</div>
+    <div class="step-body">
+      <h4>Monthly Trend Chart</h4>
+      <p>A bar chart comparing your business sales vs expenses month by month. Look for trends — are sales growing? Are expenses rising?</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">🔗</div>
+    <div class="step-body">
+      <h4>Cross-Analysis Bar Chart (Both Mode)</h4>
+      <p>Compares your business profit, personal income, personal spending, and savings side by side — giving you a full financial picture.</p>
+    </div>
+  </div>
+</div>
+
+<!-- INSIGHTS -->
+<div class="help-section card" id="insights">
+  <h2>💡 Understanding Insights</h2>
+  <p style="color:var(--text2);font-size:0.875rem;margin-bottom:1.25rem;">
+    Insights are automatically generated based on patterns in your data. Here's how to interpret them:
+  </p>
+  <div style="display:flex;flex-direction:column;gap:0.65rem;">
+    <div class="insight danger"><span class="insight-icon">🚨</span><span><strong>Red / Danger:</strong> Urgent financial issue — your personal spending exceeds business profit. Act immediately.</span></div>
+    <div class="insight warning"><span class="insight-icon">⚠️</span><span><strong>Yellow / Warning:</strong> Something needs attention — low savings rate, profit not being saved, etc.</span></div>
+    <div class="insight success"><span class="insight-icon">✅</span><span><strong>Green / Success:</strong> You're doing well — profitable business, good savings habits, healthy rate.</span></div>
+    <div class="insight info"><span class="insight-icon">📊</span><span><strong>Blue / Info:</strong> Informational — highlights your top spending category or other useful data points.</span></div>
+  </div>
+  <div style="margin-top:1.25rem;">
+    <h4 style="font-size:0.9rem;font-weight:700;margin-bottom:0.75rem;">Financial Health Score</h4>
+    <p style="color:var(--text2);font-size:0.875rem;line-height:1.7;">
+      Your health score (0–100) is calculated from several factors: is your business profitable? Are you saving? Is your savings rate above 20%? Is personal spending under control? A score of 80+ is <span class="text-green">Excellent</span>, 60–79 is <span class="text-green">Good</span>, 40–59 is <span class="text-gold">Fair</span>, and below 40 is <span class="text-red">Needs Attention</span>.
+    </p>
+  </div>
+</div>
+
+<!-- FAQ -->
+<div class="help-section" id="faq">
+  <div class="page-header"><h2 style="font-size:1.2rem;">❓ Frequently Asked Questions</h2></div>
+  <div class="card">
+    {% set faqs = [
+      ("Can I change my tracking mode later?", "Yes! Go to Settings from the sidebar and change your mode at any time. Your existing records are kept — the system just shows or hides the relevant modules."),
+      ("What currency should I use?", "Use whichever currency you conduct most of your business in. Many Zimbabwean traders use USD for stability. You can change currency in Settings anytime — note this is a display preference only, not a conversion tool."),
+      ("How do I record EcoCash transactions?", "Record them like any other transaction. For sales via EcoCash, use 'Product Sale' or 'Service'. For EcoCash agent fees or charges, record them under 'Other Expense'."),
+      ("My profit is negative — is that a bug?", "No. Negative profit means your expenses exceed your sales for the period recorded. Check if you've missed recording some sales, or if your expenses are genuinely too high."),
+      ("What is the savings rate and why does it matter?", "Savings rate = (income − spending) ÷ income × 100. It tells you what percentage of your earnings you are keeping. Financial experts recommend saving at least 20% of income. This is especially important for informal traders who have no pension or employer savings scheme."),
+      ("Can multiple people use one account?", "Currently each account is for one person or one business. For a family business, we recommend using 'Both' mode — record business transactions in Business, and personal/household expenses in Personal."),
+      ("How do I delete a record?", "In the Business or Personal page, each record in the table has a red ✕ button on the right side. Click it and confirm the deletion. Note: deletion is permanent."),
+      ("Is my data safe?", "Your data is stored in a local SQLite database on the server running FinTrack. For production use, consider deploying with MySQL and regular backups."),
+    ] %}
+    {% for q, a in faqs %}
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>{{ q }}</span><span>+</span>
+      </div>
+      <div class="faq-a">{{ a }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- PRO TIPS -->
+<div class="help-section card" id="tips">
+  <h2>🧠 Pro Tips for Zimbabwean Traders</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="f-icon">📅</div>
+      <h4>Record Daily</h4>
+      <p>The best habit is to record transactions at the end of each day. Don't let them pile up — memory fades and records become inaccurate.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🎯</div>
+      <h4>Set a Savings Target</h4>
+      <p>Use the Savings category in Personal Finance to record money saved each month. Aim for your savings rate to hit 20%.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📦</div>
+      <h4>Separate Business & Personal</h4>
+      <p>Many informal traders mix business and personal money. Using 'Both' mode helps you see how much business money is being spent personally — a common trap.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🔍</div>
+      <h4>Review Weekly</h4>
+      <p>Spend 10 minutes every Sunday reviewing your Analytics page. Look at which expense categories are growing and which income sources are strongest.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">🛡️</div>
+      <h4>Build an Emergency Fund</h4>
+      <p>Record savings going into an emergency fund under the "Savings" category. Aim for 3 months of living expenses as a buffer.</p>
+    </div>
+    <div class="feature-card">
+      <div class="f-icon">📈</div>
+      <h4>Track Profit Margin</h4>
+      <p>In Analytics, you'll see your profit margin percentage. For retail traders, 15–30% is healthy. Below 10% means you may need to review your pricing.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Contact / Support -->
+<div class="card mt-2" style="text-align:center;padding:2rem;">
+  <div style="font-size:2rem;margin-bottom:0.5rem;">🤝</div>
+  <h3 style="font-size:1rem;font-weight:700;margin-bottom:0.35rem;">Need More Help?</h3>
+  <p style="color:var(--text3);font-size:0.875rem;">FinTrack ZW is an open-source academic project built at Midlands State University, Zimbabwe.</p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // FAQ accordion
+  document.querySelectorAll('.faq-q').forEach(q => {
+    q.addEventListener('click', () => {
+      const span = q.querySelector('span:last-child');
+      span.textContent = q.parentElement.classList.contains('open') ? '+' : '−';
+    });
+  });
+</script>
+{% endblock %}

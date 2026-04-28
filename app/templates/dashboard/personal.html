@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Personal Finance — FinTrack ZW{% endblock %}
+{% block page_title %}Personal Finance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>👤 Personal Finance</h1>
+  <p>Track income and spending across all your personal categories.</p>
+</div>
+
+<!-- Period Filter -->
+<div class="period-bar">
+  <label>Filter:</label>
+  {% for key, label in period_options %}
+  <a href="{{ url_for('personal.index', period=key) }}"
+     class="period-pill {% if current_period == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- Stats Row -->
+<div class="stats-row">
+  <div class="stat-card green">
+    <div class="label">Total Income</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.total_income) }}</div>
+    <div class="sub">{{ summary.record_count }} records</div>
+  </div>
+  <div class="stat-card red">
+    <div class="label">Total Spending</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.total_spending) }}</div>
+  </div>
+  <div class="stat-card {% if summary.savings >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Net Savings</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.savings) }}</div>
+    <div class="sub">{{ summary.savings_rate }}% savings rate</div>
+  </div>
+</div>
+
+<div class="grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Add Record -->
+  <div class="card">
+    <div class="card-title">➕ Add Record</div>
+    <form method="POST" action="{{ url_for('personal.add_record') }}">
+      <div class="form-group">
+        <label>Type</label>
+        <select name="record_type" class="form-control" id="per-type" onchange="updateCats()">
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" class="form-control" id="per-category">
+          {% for cat in income_cats %}<option>{{ cat }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount ({{ current_user.currency }})</label>
+        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" name="date" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" name="description" class="form-control" placeholder="Short note…" maxlength="200" />
+      </div>
+      <button type="submit" class="btn btn-gold w-full">Add Record</button>
+    </form>
+  </div>
+
+  <!-- Spending Chart + Breakdown -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Spending by Category</div>
+      {% if summary.categories %}
+      <div class="chart-container">
+        <canvas id="spendingChart"></canvas>
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:32px 0;color:var(--text-muted);">No spending records for this period.</div>
+      {% endif %}
+    </div>
+
+    {% if summary.categories %}
+    <div class="card">
+      <div class="card-title">Breakdown</div>
+      {% set total = summary.total_spending or 1 %}
+      {% for cat, amt in summary.categories.items() | sort(attribute='1', reverse=True) %}
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:3px;">
+          <span>{{ cat }}</span>
+          <span class="text-muted">{{ current_user.currency }} {{ '{:,.2f}'.format(amt) }} ({{ (amt/total*100)|round(1) }}%)</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:{{ (amt/total*100)|round|int }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Records Table -->
+<div class="card" style="margin-top:20px;">
+  <div class="card-title">Recent Records</div>
+  {% if summary.recent %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in summary.recent %}
+        <tr>
+          <td class="text-muted text-sm">{{ r.date.strftime('%d %b %Y') }}</td>
+          <td>
+            <span class="badge {% if r.record_type == 'income' %}badge-green{% else %}badge-red{% endif %}">
+              {{ r.record_type }}
+            </span>
+          </td>
+          <td>{{ r.category }}</td>
+          <td class="text-muted text-sm">{{ r.description or '—' }}</td>
+          <td class="{% if r.record_type == 'income' %}text-green{% else %}text-red{% endif %} font-bold">
+            {{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}
+          </td>
+          <td>
+            <a href="{{ url_for('personal.edit_record', record_id=r.id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+            <form method="POST" action="{{ url_for('personal.delete_record', record_id=r.id) }}"
+                  style="display:inline;" onsubmit="return confirm('Delete this record?')">
+              <button type="submit" class="btn btn-red btn-sm">🗑 Del</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:32px 0;color:var(--text-muted);">No records for this period.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var incomeCats  = {{ income_cats | tojson }};
+var expenseCats = {{ expense_cats | tojson }};
+
+function updateCats() {
+  var type = document.getElementById('per-type').value;
+  var sel  = document.getElementById('per-category');
+  var cats = type === 'income' ? incomeCats : expenseCats;
+  sel.innerHTML = cats.map(function(c){ return '<option>' + c + '</option>'; }).join('');
+}
+
+{% if summary.categories %}
+var ctx = document.getElementById('spendingChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: {{ summary.categories.keys() | list | tojson }},
+    datasets: [{
+      data: {{ summary.categories.values() | list | tojson }},
+      backgroundColor: ['#ef4444','#f0b429','#3b82f6','#10b981','#8b5cf6','#ec4899','#14b8a6','#f97316'],
+      borderWidth: 2, borderColor: 'var(--surface)',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position:'right', labels:{ color:'var(--text)', font:{family:'Outfit'}, boxWidth:12 } } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

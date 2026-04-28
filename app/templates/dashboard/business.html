@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Business Records — FinTrack ZW{% endblock %}
+{% block page_title %}Business Records{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏢 Business Records</h1>
+  <p>Track your sales and expenses. Filter by period to analyse any timeframe.</p>
+</div>
+
+<!-- Period Filter -->
+<div class="period-bar">
+  <label>Filter:</label>
+  {% for key, label in period_options %}
+  <a href="{{ url_for('business.index', period=key) }}"
+     class="period-pill {% if current_period == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- Stats Row -->
+<div class="stats-row">
+  <div class="stat-card green">
+    <div class="label">Total Sales</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.total_sales) }}</div>
+    <div class="sub">{{ summary.record_count }} records</div>
+  </div>
+  <div class="stat-card red">
+    <div class="label">Total Expenses</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.total_expenses) }}</div>
+  </div>
+  <div class="stat-card {% if summary.profit >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Net Profit</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(summary.profit) }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Add Record Form -->
+  <div class="card">
+    <div class="card-title">➕ Add Record</div>
+    <form method="POST" action="{{ url_for('business.add_record') }}">
+      <div class="form-group">
+        <label>Type</label>
+        <select name="record_type" class="form-control" id="biz-type" onchange="updateCategories()">
+          <option value="sale">Sale / Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" class="form-control" id="biz-category">
+          {% for cat in sale_cats %}<option>{{ cat }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount ({{ current_user.currency }})</label>
+        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" name="date" class="form-control" value="{{ now }}" />
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" name="description" class="form-control" placeholder="Short note…" maxlength="200" />
+      </div>
+      <button type="submit" class="btn btn-gold w-full">Add Record</button>
+    </form>
+  </div>
+
+  <!-- Expense Chart -->
+  <div class="card">
+    <div class="card-title">Expense Breakdown</div>
+    {% if summary.expense_cats %}
+    <div class="chart-container">
+      <canvas id="expenseChart"></canvas>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px 0;color:var(--text-muted);">
+      No expense records for this period.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Records Table -->
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div class="card-title" style="margin-bottom:0;">Recent Records</div>
+  </div>
+  {% if summary.recent %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Amount</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in summary.recent %}
+        <tr>
+          <td class="text-muted text-sm">{{ r.date.strftime('%d %b %Y') }}</td>
+          <td>
+            <span class="badge {% if r.record_type == 'sale' %}badge-green{% else %}badge-red{% endif %}">
+              {{ r.record_type }}
+            </span>
+          </td>
+          <td>{{ r.category }}</td>
+          <td class="text-muted text-sm">{{ r.description or '—' }}</td>
+          <td class="{% if r.record_type == 'sale' %}text-green{% else %}text-red{% endif %} font-bold">
+            {{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}
+          </td>
+          <td>
+            <a href="{{ url_for('business.edit_record', record_id=r.id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+            <form method="POST" action="{{ url_for('business.delete_record', record_id=r.id) }}"
+                  style="display:inline;"
+                  onsubmit="return confirm('Delete this record?')">
+              <button type="submit" class="btn btn-red btn-sm">🗑 Del</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:32px 0;color:var(--text-muted);">
+    No records for this period. Add your first entry above!
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var saleCats    = {{ sale_cats | tojson }};
+var expenseCats = {{ expense_cats | tojson }};
+
+function updateCategories() {
+  var type = document.getElementById('biz-type').value;
+  var sel  = document.getElementById('biz-category');
+  var cats = type === 'sale' ? saleCats : expenseCats;
+  sel.innerHTML = cats.map(function(c){ return '<option>' + c + '</option>'; }).join('');
+}
+
+{% if summary.expense_cats %}
+var ctx = document.getElementById('expenseChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: {{ summary.expense_cats.keys() | list | tojson }},
+    datasets: [{
+      data: {{ summary.expense_cats.values() | list | tojson }},
+      backgroundColor: ['#ef4444','#f0b429','#3b82f6','#10b981','#8b5cf6','#ec4899','#14b8a6','#f97316'],
+      borderWidth: 2,
+      borderColor: 'var(--surface)',
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { color: 'var(--text)', font: { family: 'Outfit' }, boxWidth: 12 } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

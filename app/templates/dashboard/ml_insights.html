@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}AI Predictions — FinTrack ZW{% endblock %}
+{% block page_title %}AI Predictions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🤖 AI Predictions</h1>
+  <p>Machine learning insights powered by your own transaction history.</p>
+</div>
+
+<!-- ── Revenue Forecast ── -->
+<div class="card" style="margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div class="card-title" style="margin-bottom:0;">📊 Revenue Forecast (Next 3 Months)</div>
+    {% if ml.revenue_forecast.sufficient_data %}
+    <span class="badge {% if ml.revenue_forecast.trend == 'up' %}badge-green{% elif ml.revenue_forecast.trend == 'down' %}badge-red{% else %}badge-gold{% endif %}">
+      {% if ml.revenue_forecast.trend == 'up' %}▲ Upward trend{% elif ml.revenue_forecast.trend == 'down' %}▼ Downward trend{% else %}→ Flat trend{% endif %}
+      ({{ ml.revenue_forecast.trend_pct }}%/mo)
+    </span>
+    {% endif %}
+  </div>
+
+  {% if ml.revenue_forecast.sufficient_data %}
+    <div class="text-sm text-muted" style="margin-bottom:12px;">
+      Model confidence (R²): <strong>{{ (ml.revenue_forecast.r2_score * 100)|round|int }}%</strong>
+      &nbsp;·&nbsp; Based on 12 months of sales history
+    </div>
+    <div class="chart-container" style="height:240px;">
+      <canvas id="revForecastChart"></canvas>
+    </div>
+  {% else %}
+    <div class="insight-card insight-info">
+      <span class="icon">ℹ️</span>
+      <span>{{ ml.revenue_forecast.reason }}</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ── Profit Forecast ── -->
+<div class="card" style="margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div class="card-title" style="margin-bottom:0;">💰 Profit Forecast (Next 3 Months)</div>
+    {% if ml.profit_forecast.sufficient_data %}
+    <span class="badge {% if ml.profit_forecast.trend == 'up' %}badge-green{% elif ml.profit_forecast.trend == 'down' %}badge-red{% else %}badge-gold{% endif %}">
+      {% if ml.profit_forecast.trend == 'up' %}▲ Growing{% elif ml.profit_forecast.trend == 'down' %}▼ Declining{% else %}→ Stable{% endif %}
+    </span>
+    {% endif %}
+  </div>
+
+  {% if ml.profit_forecast.sufficient_data %}
+    <div class="chart-container" style="height:240px;">
+      <canvas id="profForecastChart"></canvas>
+    </div>
+  {% else %}
+    <div class="insight-card insight-info">
+      <span class="icon">ℹ️</span>
+      <span>{{ ml.profit_forecast.reason }}</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ── Spending Trend ── -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title" style="margin-bottom:8px;">📉 Personal Spending Trend</div>
+  {% if ml.spending_trend.sufficient_data %}
+    <div class="insight-card
+      {% if ml.spending_trend.trend == 'up' %}insight-warning
+      {% elif ml.spending_trend.trend == 'down' %}insight-success
+      {% else %}insight-info{% endif %}" style="margin-bottom:14px;">
+      <span class="icon">
+        {% if ml.spending_trend.trend == 'up' %}⚠️{% elif ml.spending_trend.trend == 'down' %}✅{% else %}ℹ️{% endif %}
+      </span>
+      <span>{{ ml.spending_trend.message }}</span>
+    </div>
+    <div class="chart-container" style="height:220px;">
+      <canvas id="spendTrendChart"></canvas>
+    </div>
+  {% else %}
+    <div class="insight-card insight-info">
+      <span class="icon">ℹ️</span>
+      <span>{{ ml.spending_trend.reason }}</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ── Anomaly Detection ── -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title" style="margin-bottom:8px;">🚨 Anomaly Detection</div>
+  {% if ml.anomalies.sufficient_data %}
+    <div class="insight-card {% if ml.anomalies.total_flagged > 0 %}insight-warning{% else %}insight-success{% endif %}"
+         style="margin-bottom:14px;">
+      <span class="icon">{% if ml.anomalies.total_flagged > 0 %}⚠️{% else %}✅{% endif %}</span>
+      <span>{{ ml.anomalies.summary }}</span>
+    </div>
+
+    {% if ml.anomalies.business_anomalies %}
+    <div class="card-title" style="margin-top:14px;">Business — Unusual Transactions</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for r in ml.anomalies.business_anomalies %}
+          <tr>
+            <td class="text-sm text-muted">{{ r.date.strftime('%d %b %Y') }}</td>
+            <td><span class="badge {% if r.record_type == 'sale' %}badge-green{% else %}badge-red{% endif %}">{{ r.record_type }}</span></td>
+            <td>{{ r.category }}</td>
+            <td class="text-sm text-muted">{{ r.description or '—' }}</td>
+            <td class="font-bold text-red">{{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if ml.anomalies.personal_anomalies %}
+    <div class="card-title" style="margin-top:16px;">Personal — Unusual Transactions</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for r in ml.anomalies.personal_anomalies %}
+          <tr>
+            <td class="text-sm text-muted">{{ r.date.strftime('%d %b %Y') }}</td>
+            <td><span class="badge {% if r.record_type == 'income' %}badge-green{% else %}badge-red{% endif %}">{{ r.record_type }}</span></td>
+            <td>{{ r.category }}</td>
+            <td class="text-sm text-muted">{{ r.description or '—' }}</td>
+            <td class="font-bold text-red">{{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if not ml.anomalies.business_anomalies and not ml.anomalies.personal_anomalies %}
+    <div class="text-sm text-muted" style="padding:16px 0;">No anomalous transactions found.</div>
+    {% endif %}
+
+  {% else %}
+    <div class="insight-card insight-info">
+      <span class="icon">ℹ️</span>
+      <span>{{ ml.anomalies.reason }}</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ── How ML Works explanation ── -->
+<div class="card" style="border-left:4px solid var(--purple);">
+  <div class="card-title">🔬 How These Predictions Work</div>
+  <div style="font-size:.85rem;line-height:1.8;color:var(--text-muted);">
+    <p><strong style="color:var(--text);">Revenue & Profit Forecasting</strong> — Uses <em>linear regression</em> on your last 12 months of data to project the next 3 months. The R² score shows how well the trend line fits your data (100% = perfect fit).</p>
+    <p style="margin-top:8px;"><strong style="color:var(--text);">Spending Trend</strong> — Applies a <em>3-month moving average</em> to smooth out spikes and reveal the underlying direction of your spending.</p>
+    <p style="margin-top:8px;"><strong style="color:var(--text);">Anomaly Detection</strong> — Uses <em>z-scores</em> to flag transactions more than 2 standard deviations above your average. These are statistically unusual and worth reviewing.</p>
+    <p style="margin-top:8px;">All predictions improve as you add more data. Aim for at least 3–6 months of records for reliable forecasts.</p>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var HIST_COLOR    = '#3b82f680';
+var FORECAST_COLOR= '#f0b42980';
+var HIST_BORDER   = '#3b82f6';
+var FORE_BORDER   = '#f0b429';
+
+function makeChartData(histLabels, histVals, foreLabels, foreVals) {
+  return {
+    labels: histLabels.concat(foreLabels),
+    datasets: [
+      {
+        label: 'Historical',
+        data:  histVals.concat(new Array(foreLabels.length).fill(null)),
+        backgroundColor: HIST_COLOR,
+        borderColor: HIST_BORDER,
+        borderWidth: 2,
+        borderRadius: 4,
+        type: 'bar',
+      },
+      {
+        label: 'Forecast',
+        data:  new Array(histLabels.length).fill(null).concat(foreVals),
+        backgroundColor: FORECAST_COLOR,
+        borderColor: FORE_BORDER,
+        borderWidth: 2,
+        borderRadius: 4,
+        type: 'bar',
+        borderDash: [4, 4],
+      }
+    ]
+  };
+}
+
+var chartOptions = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { labels: { color:'var(--text)', font:{family:'Outfit'} } } },
+  scales: {
+    x: { ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} },
+    y: { ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} }
+  }
+};
+
+{% if ml.revenue_forecast.sufficient_data %}
+new Chart(document.getElementById('revForecastChart'), {
+  type: 'bar',
+  data: makeChartData(
+    {{ ml.revenue_forecast.historical_labels | tojson }},
+    {{ ml.revenue_forecast.historical_values | tojson }},
+    {{ ml.revenue_forecast.forecast_labels   | tojson }},
+    {{ ml.revenue_forecast.forecast_values   | tojson }}
+  ),
+  options: chartOptions
+});
+{% endif %}
+
+{% if ml.profit_forecast.sufficient_data %}
+new Chart(document.getElementById('profForecastChart'), {
+  type: 'bar',
+  data: makeChartData(
+    {{ ml.profit_forecast.historical_labels | tojson }},
+    {{ ml.profit_forecast.historical_values | tojson }},
+    {{ ml.profit_forecast.forecast_labels   | tojson }},
+    {{ ml.profit_forecast.forecast_values   | tojson }}
+  ),
+  options: chartOptions
+});
+{% endif %}
+
+{% if ml.spending_trend.sufficient_data %}
+new Chart(document.getElementById('spendTrendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ ml.spending_trend.labels | tojson }},
+    datasets: [
+      {
+        label: 'Monthly Spending',
+        data:  {{ ml.spending_trend.raw_spending | tojson }},
+        borderColor: '#ef4444',
+        backgroundColor: '#ef444420',
+        borderWidth: 2,
+        pointRadius: 4,
+        tension: 0.2,
+        fill: true,
+      },
+      {
+        label: '3-Month Moving Avg',
+        data:  {{ ml.spending_trend.moving_avg | tojson }},
+        borderColor: '#f0b429',
+        borderWidth: 2,
+        pointRadius: 3,
+        tension: 0.4,
+        borderDash: [5, 5],
+        fill: false,
+      }
+    ]
+  },
+  options: chartOptions
+});
+{% endif %}
+</script>
+{% endblock %}

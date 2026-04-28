@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FinTrack ZW{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1>👋 Welcome back, {{ current_user.username }}</h1>
+      <p>Here's your financial snapshot. Choose a period to filter all stats.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{{ url_for('goals.index') }}"   class="btn btn-ghost btn-sm">🎯 Goals</a>
+      <a href="{{ url_for('analytics.ml_insights') }}" class="btn btn-ghost btn-sm">🤖 AI Predictions</a>
+      <a href="{{ url_for('analytics.report') }}"  class="btn btn-gold  btn-sm">📈 Full Report</a>
+    </div>
+  </div>
+</div>
+
+<!-- Period filter -->
+<div class="period-bar">
+  <label>Period:</label>
+  {% for key, label in period_options %}
+  <a href="{{ url_for('analytics.dashboard', period=key) }}"
+     class="period-pill {% if current_period == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- ── Stats Row ── -->
+{% set biz = data.business %}
+{% set per = data.personal %}
+
+<div class="stats-row">
+  {% if current_user.mode in ('business', 'both') %}
+  <div class="stat-card green">
+    <div class="label">Sales</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(biz.total_sales) }}</div>
+    <div class="sub">{{ biz.record_count }} records</div>
+  </div>
+  <div class="stat-card {% if biz.profit >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Profit</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(biz.profit) }}</div>
+    <div class="sub">After {{ current_user.currency }} {{ '{:,.2f}'.format(biz.total_expenses) }} expenses</div>
+  </div>
+  {% endif %}
+  {% if current_user.mode in ('personal', 'both') %}
+  <div class="stat-card blue">
+    <div class="label">Income</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(per.total_income) }}</div>
+    <div class="sub">Personal</div>
+  </div>
+  <div class="stat-card {% if per.savings >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Savings</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(per.savings) }}</div>
+    <div class="sub">{{ per.savings_rate }}% savings rate</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Main Grid ── -->
+<div class="grid-2" style="gap:20px;margin-bottom:20px;">
+
+  <!-- Health Score -->
+  <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;">
+    {% set score = data.health_score %}
+    {% set color = '#10b981' if score >= 60 else ('#f0b429' if score >= 40 else '#ef4444') %}
+    <svg viewBox="0 0 120 120" width="130" height="130">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+      <circle cx="60" cy="60" r="52" fill="none"
+              stroke="{{ color }}" stroke-width="12"
+              stroke-dasharray="{{ (score / 100 * 326.7)|round(1) }} 326.7"
+              stroke-dashoffset="81.7"
+              stroke-linecap="round"
+              transform="rotate(-90 60 60)"/>
+      <text x="60" y="55" text-anchor="middle" font-size="22" font-weight="700"
+            fill="{{ color }}" font-family="Outfit">{{ score }}</text>
+      <text x="60" y="73" text-anchor="middle" font-size="9"
+            fill="var(--text-muted)" font-family="Outfit">/ 100</text>
+    </svg>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--text);margin-top:8px;">
+      {{ data.health_label }}
+    </div>
+    <div class="text-muted text-sm mt-4">Financial Health Score</div>
+  </div>
+
+  <!-- Insights -->
+  <div class="card">
+    <div class="card-title">💡 Insights</div>
+    {% if data.insights %}
+      {% for ins in data.insights %}
+      <div class="insight-card insight-{{ ins.type }}">
+        <span class="icon">{{ ins.icon }}</span>
+        <span>{{ ins.text }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="text-muted text-sm" style="padding:20px 0;text-align:center;">
+      Add more records to unlock financial insights.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- ── Monthly Trend ── -->
+{% if biz.monthly %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">📅 Monthly Business Trend (Last 6 Months)</div>
+  <div class="chart-container">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Spending Breakdown ── -->
+{% if per.categories %}
+<div class="card">
+  <div class="card-title">💸 Personal Spending Breakdown</div>
+  {% set total = per.total_spending or 1 %}
+  {% for cat, amt in per.categories.items() | sort(attribute='1', reverse=True) %}
+  <div style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;font-size:.83rem;margin-bottom:3px;">
+      <span>{{ cat }}</span>
+      <span class="text-muted">
+        {{ current_user.currency }} {{ '{:,.2f}'.format(amt) }}
+        <span style="margin-left:4px;">({{ (amt/total*100)|round(1) }}%)</span>
+      </span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" style="width:{{ (amt/total*100)|round|int }}%;"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+{% if data.business.monthly %}
+var trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ data.business.monthly | map(attribute='label') | list | tojson }},
+    datasets: [
+      {
+        label: 'Sales',
+        data:  {{ data.business.monthly | map(attribute='sales') | list | tojson }},
+        backgroundColor: '#10b98160',
+        borderColor: '#10b981',
+        borderWidth: 2,
+        borderRadius: 4,
+      },
+      {
+        label: 'Expenses',
+        data:  {{ data.business.monthly | map(attribute='expenses') | list | tojson }},
+        backgroundColor: '#ef444460',
+        borderColor: '#ef4444',
+        borderWidth: 2,
+        borderRadius: 4,
+      },
+      {
+        label: 'Profit',
+        data:  {{ data.business.monthly | map(attribute='profit') | list | tojson }},
+        type: 'line',
+        borderColor: '#f0b429',
+        backgroundColor: '#f0b42920',
+        borderWidth: 2,
+        pointRadius: 4,
+        tension: 0.3,
+        fill: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: 'var(--text)', font: { family: 'Outfit' } } }
+    },
+    scales: {
+      x: { ticks: { color: 'var(--text-muted)' }, grid: { color: 'var(--border)' } },
+      y: { ticks: { color: 'var(--text-muted)' }, grid: { color: 'var(--border)' } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

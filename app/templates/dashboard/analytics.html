@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Analytics Report — FinTrack ZW{% endblock %}
+{% block page_title %}Analytics Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1>📈 Full Analytics Report</h1>
+      <p>Deep dive into your finances — with month-over-month comparison and cross analysis.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      {% if pdf_available %}
+      <a href="{{ url_for('analytics.export_pdf', period=current_period) }}"
+         class="btn btn-red btn-sm">📄 Export PDF</a>
+      {% endif %}
+      <a href="{{ url_for('analytics.ml_insights') }}" class="btn btn-gold btn-sm">🤖 AI Predictions</a>
+    </div>
+  </div>
+</div>
+
+<!-- Period filter -->
+<div class="period-bar">
+  <label>Period:</label>
+  {% for key, label in period_options %}
+  <a href="{{ url_for('analytics.report', period=key) }}"
+     class="period-pill {% if current_period == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% set biz = data.business %}
+{% set per = data.personal %}
+
+<!-- ── Monthly Comparison ── -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">📅 Month-over-Month Comparison</div>
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="badge badge-blue">{{ comparison.this_month_label }}</span>
+    <span class="text-muted text-sm" style="align-self:center;">vs</span>
+    <span class="badge badge-gold">{{ comparison.last_month_label }}</span>
+  </div>
+
+  <div class="grid-2" style="gap:16px;">
+    {% if current_user.mode in ('business','both') %}
+    <!-- Business comparison -->
+    <div>
+      <div class="text-xs text-muted font-bold" style="margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;">Business</div>
+      {% for metric, this_val, last_val, change in [
+          ('Sales',    comparison.business.sales_this,    comparison.business.sales_last,    comparison.business.sales_change),
+          ('Expenses', comparison.business.expenses_this, comparison.business.expenses_last, comparison.business.expenses_change),
+          ('Profit',   comparison.business.profit_this,   comparison.business.profit_last,   comparison.business.profit_change),
+      ] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem;">
+        <span>{{ metric }}</span>
+        <div style="text-align:right;">
+          <div>{{ current_user.currency }} {{ '{:,.2f}'.format(this_val) }}</div>
+          <div class="{% if change > 0 %}change-up{% elif change < 0 %}change-down{% else %}change-flat{% endif %}">
+            {% if change > 0 %}▲{% elif change < 0 %}▼{% else %}—{% endif %}
+            {{ change | abs }}%
+            <span class="text-muted">(was {{ current_user.currency }} {{ '{:,.2f}'.format(last_val) }})</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if current_user.mode in ('personal','both') %}
+    <!-- Personal comparison -->
+    <div>
+      <div class="text-xs text-muted font-bold" style="margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;">Personal</div>
+      {% for metric, this_val, last_val, change in [
+          ('Income',   comparison.personal.income_this,   comparison.personal.income_last,   comparison.personal.income_change),
+          ('Spending', comparison.personal.spending_this, comparison.personal.spending_last, comparison.personal.spending_change),
+          ('Savings',  comparison.personal.savings_this,  comparison.personal.savings_last,  comparison.personal.savings_change),
+      ] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem;">
+        <span>{{ metric }}</span>
+        <div style="text-align:right;">
+          <div>{{ current_user.currency }} {{ '{:,.2f}'.format(this_val) }}</div>
+          <div class="{% if change > 0 and metric != 'Spending' %}change-down{% elif change > 0 %}change-up{% elif change < 0 and metric != 'Spending' %}change-up{% elif change < 0 %}change-down{% else %}change-flat{% endif %}">
+            {% if change > 0 %}▲{% elif change < 0 %}▼{% else %}—{% endif %}
+            {{ change | abs }}%
+            <span class="text-muted">(was {{ current_user.currency }} {{ '{:,.2f}'.format(last_val) }})</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Charts Grid ── -->
+<div class="grid-2" style="gap:20px;margin-bottom:20px;">
+
+  {% if current_user.mode in ('business','both') and biz.expense_cats %}
+  <div class="card">
+    <div class="card-title">Business Expenses by Category</div>
+    <div class="chart-container">
+      <canvas id="expenseChart"></canvas>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if current_user.mode in ('personal','both') and per.categories %}
+  <div class="card">
+    <div class="card-title">Personal Spending by Category</div>
+    <div class="chart-container">
+      <canvas id="spendChart"></canvas>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Monthly Trend -->
+{% if biz.monthly %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">📅 6-Month Business Trend</div>
+  <div class="chart-container">
+    <canvas id="trendChart"></canvas>
+  </div>
+</div>
+{% endif %}
+
+<!-- Personal Monthly -->
+{% if per.monthly %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">📅 6-Month Personal Trend</div>
+  <div class="chart-container">
+    <canvas id="perTrendChart"></canvas>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Cross Analysis ── -->
+<div class="grid-2" style="gap:20px;margin-bottom:20px;">
+
+  <div class="card">
+    <div class="card-title">💡 Financial Insights</div>
+    {% for ins in data.insights %}
+    <div class="insight-card insight-{{ ins.type }}">
+      <span class="icon">{{ ins.icon }}</span>
+      <span style="font-size:.85rem;">{{ ins.text }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;">
+    {% set score = data.health_score %}
+    {% set color = '#10b981' if score >= 60 else ('#f0b429' if score >= 40 else '#ef4444') %}
+    <svg viewBox="0 0 120 120" width="130" height="130">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+      <circle cx="60" cy="60" r="52" fill="none"
+              stroke="{{ color }}" stroke-width="12"
+              stroke-dasharray="{{ (score / 100 * 326.7)|round(1) }} 326.7"
+              stroke-dashoffset="81.7"
+              stroke-linecap="round"
+              transform="rotate(-90 60 60)"/>
+      <text x="60" y="55" text-anchor="middle" font-size="22" font-weight="700"
+            fill="{{ color }}" font-family="Outfit">{{ score }}</text>
+      <text x="60" y="73" text-anchor="middle" font-size="9"
+            fill="var(--text-muted)" font-family="Outfit">/ 100</text>
+    </svg>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--text);margin-top:8px;">{{ data.health_label }}</div>
+    <div class="text-muted text-sm mt-4">Financial Health Score</div>
+  </div>
+
+</div>
+
+<!-- ── Summary Stats ── -->
+<div class="stats-row">
+  {% if current_user.mode in ('business','both') %}
+  <div class="stat-card green">
+    <div class="label">Total Sales</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(biz.total_sales) }}</div>
+  </div>
+  <div class="stat-card red">
+    <div class="label">Total Expenses</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(biz.total_expenses) }}</div>
+  </div>
+  <div class="stat-card {% if biz.profit >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Net Profit</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(biz.profit) }}</div>
+  </div>
+  {% endif %}
+  {% if current_user.mode in ('personal','both') %}
+  <div class="stat-card blue">
+    <div class="label">Personal Income</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(per.total_income) }}</div>
+  </div>
+  <div class="stat-card {% if per.savings >= 0 %}green{% else %}red{% endif %}">
+    <div class="label">Net Savings</div>
+    <div class="value">{{ current_user.currency }} {{ '{:,.2f}'.format(per.savings) }}</div>
+    <div class="sub">{{ per.savings_rate }}% rate</div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var COLORS = ['#ef4444','#f0b429','#3b82f6','#10b981','#8b5cf6','#ec4899','#14b8a6','#f97316'];
+
+{% if data.business.expense_cats %}
+new Chart(document.getElementById('expenseChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ data.business.expense_cats.keys() | list | tojson }},
+    datasets: [{ data: {{ data.business.expense_cats.values() | list | tojson }},
+      backgroundColor: COLORS, borderWidth: 2, borderColor: 'var(--surface)' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'right', labels:{ color:'var(--text)', font:{family:'Outfit'}, boxWidth:12 } } } }
+});
+{% endif %}
+
+{% if data.personal.categories %}
+new Chart(document.getElementById('spendChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ data.personal.categories.keys() | list | tojson }},
+    datasets: [{ data: {{ data.personal.categories.values() | list | tojson }},
+      backgroundColor: COLORS, borderWidth: 2, borderColor: 'var(--surface)' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'right', labels:{ color:'var(--text)', font:{family:'Outfit'}, boxWidth:12 } } } }
+});
+{% endif %}
+
+{% if data.business.monthly %}
+new Chart(document.getElementById('trendChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ data.business.monthly | map(attribute='label') | list | tojson }},
+    datasets: [
+      { label:'Sales',    data:{{ data.business.monthly | map(attribute='sales')    | list | tojson }}, backgroundColor:'#10b98160', borderColor:'#10b981', borderWidth:2, borderRadius:4 },
+      { label:'Expenses', data:{{ data.business.monthly | map(attribute='expenses') | list | tojson }}, backgroundColor:'#ef444460', borderColor:'#ef4444', borderWidth:2, borderRadius:4 },
+      { label:'Profit',   data:{{ data.business.monthly | map(attribute='profit')   | list | tojson }}, type:'line', borderColor:'#f0b429', borderWidth:2, pointRadius:4, tension:.3, fill:false }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'var(--text)', font:{family:'Outfit'} } } },
+    scales:{ x:{ ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} }, y:{ ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} } }
+  }
+});
+{% endif %}
+
+{% if data.personal.monthly %}
+new Chart(document.getElementById('perTrendChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ data.personal.monthly | map(attribute='label') | list | tojson }},
+    datasets: [
+      { label:'Income',   data:{{ data.personal.monthly | map(attribute='income')   | list | tojson }}, backgroundColor:'#3b82f660', borderColor:'#3b82f6', borderWidth:2, borderRadius:4 },
+      { label:'Spending', data:{{ data.personal.monthly | map(attribute='spending') | list | tojson }}, backgroundColor:'#ef444460', borderColor:'#ef4444', borderWidth:2, borderRadius:4 },
+      { label:'Savings',  data:{{ data.personal.monthly | map(attribute='savings')  | list | tojson }}, type:'line', borderColor:'#10b981', borderWidth:2, pointRadius:4, tension:.3, fill:false }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'var(--text)', font:{family:'Outfit'} } } },
+    scales:{ x:{ ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} }, y:{ ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

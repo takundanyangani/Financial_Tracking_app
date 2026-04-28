@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}News Feed — FinTrack ZW{% endblock %}
+{% block page_title %}News Feed{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1>📰 Financial News Feed</h1>
+      <p>Personalised news based on your location, nationality and business niche.</p>
+    </div>
+    <a href="{{ url_for('auth.settings') }}" class="btn btn-ghost btn-sm">⚙️ Customise News</a>
+  </div>
+</div>
+
+{% if not news.has_api_key %}
+<!-- API Key Not Configured -->
+<div class="card" style="border-left:4px solid var(--gold);max-width:600px;">
+  <div class="card-title">📡 NewsAPI Key Required</div>
+  <div style="font-size:.88rem;line-height:1.8;color:var(--text-muted);">
+    <p>The news feed uses <strong style="color:var(--text);">NewsAPI.org</strong> to fetch real-time financial news.</p>
+    <p style="margin-top:8px;">To enable it:</p>
+    <ol style="margin:8px 0 0 20px;">
+      <li>Get a free API key at <a href="https://newsapi.org/register" target="_blank">newsapi.org/register</a></li>
+      <li>Add this line to your <code>.env</code> file:<br/>
+        <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px;margin-top:6px;font-size:.8rem;">NEWS_API_KEY=your_key_here</pre>
+      </li>
+      <li>Restart the Flask server</li>
+      <li>Set your <a href="{{ url_for('auth.settings') }}">location and country</a> in Settings for personalised results</li>
+    </ol>
+  </div>
+</div>
+
+{% else %}
+
+<!-- ── National Financial News ── -->
+<section style="margin-bottom:28px;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <div style="font-size:1rem;font-weight:700;color:var(--text);">🌍 National Business Headlines</div>
+    <span class="badge badge-gold">{{ current_user.nationality or 'Your Country' }}</span>
+  </div>
+
+  {% if news.country %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+    {% for article in news.country %}
+    <a href="{{ article.url }}" target="_blank" rel="noopener" style="text-decoration:none;">
+      <div class="news-card">
+        {% if article.image %}
+        <img src="{{ article.image }}" alt=""
+             style="width:100%;height:130px;object-fit:cover;border-radius:6px;margin-bottom:10px;"
+             onerror="this.style.display='none'" loading="lazy" />
+        {% endif %}
+        <div class="news-title">{{ article.title }}</div>
+        {% if article.description %}
+        <div class="news-desc">{{ article.description }}</div>
+        {% endif %}
+        <div class="news-meta">
+          <span>{{ article.source }}</span>
+          <span>{{ article.published_at }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="insight-card insight-info">
+    <span class="icon">ℹ️</span>
+    <span>No national headlines found. Check your country settings or API quota.</span>
+  </div>
+  {% endif %}
+</section>
+
+<!-- ── Local News ── -->
+{% if current_user.location %}
+<section style="margin-bottom:28px;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <div style="font-size:1rem;font-weight:700;color:var(--text);">📍 Local Business News</div>
+    <span class="badge badge-blue">{{ current_user.location }}</span>
+  </div>
+
+  {% if news.location %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+    {% for article in news.location %}
+    <a href="{{ article.url }}" target="_blank" rel="noopener" style="text-decoration:none;">
+      <div class="news-card">
+        <div class="news-title">{{ article.title }}</div>
+        {% if article.description %}<div class="news-desc">{{ article.description }}</div>{% endif %}
+        <div class="news-meta">
+          <span>{{ article.source }}</span>
+          <span>{{ article.published_at }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="insight-card insight-info">
+    <span class="icon">ℹ️</span>
+    <span>No local news found for "{{ current_user.location }}" at this time.</span>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- ── Industry / Niche News ── -->
+{% if current_user.mode in ('business','both') and current_user.business_niche %}
+<section style="margin-bottom:28px;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <div style="font-size:1rem;font-weight:700;color:var(--text);">🏭 Industry News</div>
+    <span class="badge badge-purple">{{ current_user.business_niche }}</span>
+  </div>
+
+  {% if news.niche %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+    {% for article in news.niche %}
+    <a href="{{ article.url }}" target="_blank" rel="noopener" style="text-decoration:none;">
+      <div class="news-card">
+        <div class="news-title">{{ article.title }}</div>
+        {% if article.description %}<div class="news-desc">{{ article.description }}</div>{% endif %}
+        <div class="news-meta">
+          <span>{{ article.source }}</span>
+          <span>{{ article.published_at }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="insight-card insight-info">
+    <span class="icon">ℹ️</span>
+    <span>No industry news found for "{{ current_user.business_niche }}" right now. Try again later.</span>
+  </div>
+  {% endif %}
+</section>
+
+{% elif current_user.mode in ('business','both') %}
+<div class="card" style="border-left:4px solid var(--purple);max-width:480px;">
+  <div class="card-title">🏭 Industry News</div>
+  <div class="text-sm text-muted" style="line-height:1.7;">
+    Set your <strong>Business Industry</strong> in
+    <a href="{{ url_for('auth.settings') }}">Settings</a>
+    to receive news relevant to your business niche.
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Cache Notice ── -->
+<div class="text-xs text-muted" style="margin-top:20px;text-align:center;">
+  News articles are cached for 30 minutes to conserve your NewsAPI quota.
+  <a href="{{ url_for('news.index') }}" style="margin-left:6px;">🔄 Refresh</a>
+</div>
+
+{% endif %}
+{% endblock %}

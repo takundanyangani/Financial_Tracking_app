@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Edit Record — FinTrack ZW{% endblock %}
+{% block page_title %}Edit Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>✏️ Edit Record</h1>
+  <p>Update the details below and save your changes.</p>
+</div>
+
+<div style="max-width:520px;">
+  <div class="card">
+    <div class="card-title">Record Details</div>
+
+    {% if record_module == 'business' %}
+    <form method="POST" action="{{ url_for('business.edit_record', record_id=record.id) }}">
+    {% else %}
+    <form method="POST" action="{{ url_for('personal.edit_record', record_id=record.id) }}">
+    {% endif %}
+
+      <div class="form-group">
+        <label>Type</label>
+        <select name="record_type" class="form-control" id="edit-type" onchange="updateEditCats()">
+          {% if record_module == 'business' %}
+            <option value="sale"    {% if record.record_type == 'sale'    %}selected{% endif %}>Sale / Income</option>
+            <option value="expense" {% if record.record_type == 'expense' %}selected{% endif %}>Expense</option>
+          {% else %}
+            <option value="income"  {% if record.record_type == 'income'  %}selected{% endif %}>Income</option>
+            <option value="expense" {% if record.record_type == 'expense' %}selected{% endif %}>Expense</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" class="form-control" id="edit-category">
+          {% if record_module == 'business' %}
+            {% set cats = sale_cats if record.record_type == 'sale' else expense_cats %}
+          {% else %}
+            {% set cats = income_cats if record.record_type == 'income' else expense_cats %}
+          {% endif %}
+          {% for cat in cats %}
+            <option {% if record.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Amount ({{ current_user.currency }})</label>
+        <input type="number" name="amount" class="form-control"
+               step="0.01" min="0.01" required
+               value="{{ record.amount }}" />
+      </div>
+
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" name="date" class="form-control"
+               value="{{ record.date.strftime('%Y-%m-%d') }}" required />
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" name="description" class="form-control"
+               value="{{ record.description or '' }}"
+               placeholder="Optional note…" maxlength="200" />
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button type="submit" class="btn btn-gold" style="flex:1;">💾 Save Changes</button>
+        {% if record_module == 'business' %}
+        <a href="{{ url_for('business.index') }}" class="btn btn-ghost" style="flex:1;text-align:center;">Cancel</a>
+        {% else %}
+        <a href="{{ url_for('personal.index') }}" class="btn btn-ghost" style="flex:1;text-align:center;">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+{% if record_module == 'business' %}
+var cats1 = {{ sale_cats    | tojson }};
+var cats2 = {{ expense_cats | tojson }};
+var type1 = 'sale';
+{% else %}
+var cats1 = {{ income_cats  | tojson }};
+var cats2 = {{ expense_cats | tojson }};
+var type1 = 'income';
+{% endif %}
+
+var currentCat = '{{ record.category }}';
+
+function updateEditCats() {
+  var type = document.getElementById('edit-type').value;
+  var cats = (type === type1) ? cats1 : cats2;
+  var sel  = document.getElementById('edit-category');
+  sel.innerHTML = cats.map(function(c) {
+    return '<option' + (c === currentCat ? ' selected' : '') + '>' + c + '</option>';
+  }).join('');
+}
+</script>
+{% endblock %}
