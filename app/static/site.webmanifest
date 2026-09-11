@@ -1,0 +1,14 @@
+{
+  "name": "FinTrack ZW",
+  "short_name": "FinTrack",
+  "description": "Financial tracking for Zimbabwe's informal businesses and households.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080b12",
+  "theme_color": "#080b12",
+  "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

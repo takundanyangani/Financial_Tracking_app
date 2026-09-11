@@ -1,161 +1,73 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create Account — FinTrack ZW</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #080b12; --surface: #111827; --surface2: #1a2235; --border: #1e2d42;
-      --border2: #263348; --gold: #f0b429; --gold-dim: rgba(240,180,41,0.12);
-      --gold-glow: rgba(240,180,41,0.3); --green: #10b981; --green-dim: rgba(16,185,129,0.12);
-      --text: #e2e8f0; --text2: #94a3b8; --text3: #475569;
-      --red: #ef4444; --red-dim: rgba(239,68,68,0.12); --font: 'Outfit', sans-serif; --r: 14px; --r-sm: 8px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font); background: var(--bg); color: var(--text);
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;
-    }
-    body::before {
-      content: ''; position: fixed; inset: 0;
-      background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
-      background-size: 48px 48px; opacity: 0.3; pointer-events: none;
-    }
-    .auth-container { width: 100%; max-width: 500px; position: relative; z-index: 1; }
-    .auth-brand { text-align: center; margin-bottom: 2rem; }
-    .auth-brand .logo { font-size: 2rem; font-weight: 800; color: var(--gold); letter-spacing: -1px; text-decoration: none; display: inline-block; }
-    .auth-brand .logo span { color: var(--text); }
-    .auth-brand p { color: var(--text2); font-size: 0.88rem; margin-top: 0.35rem; }
-    .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 2rem; box-shadow: 0 24px 64px rgba(0,0,0,0.6); }
-    .auth-card h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem; }
-    .auth-card .sub { color: var(--text3); font-size: 0.85rem; margin-bottom: 1.5rem; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    .form-group { margin-bottom: 1rem; }
-    label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.35rem; }
-    input, select {
-      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
-      color: var(--text); padding: 0.7rem 1rem; border-radius: var(--r-sm);
-      font-family: var(--font); font-size: 0.9rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
-    select option { background: var(--surface2); }
-    /* Mode cards */
-    .mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
-    .mode-radio { display: none; }
-    .mode-card {
-      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
-      padding: 0.85rem 0.5rem; border-radius: var(--r-sm); border: 2px solid var(--border2);
-      cursor: pointer; transition: all 0.2s; text-align: center;
-    }
-    .mode-card .mode-icon { font-size: 1.5rem; }
-    .mode-card .mode-name { font-size: 0.78rem; font-weight: 700; color: var(--text2); }
-    .mode-card .mode-desc { font-size: 0.65rem; color: var(--text3); }
-    .mode-radio:checked + .mode-card { border-color: var(--gold); background: var(--gold-dim); }
-    .mode-radio:checked + .mode-card .mode-name { color: var(--gold); }
-    .recommended { position: relative; }
-    .rec-tag {
-      position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
-      background: var(--gold); color: #000; font-size: 0.55rem; font-weight: 800;
-      padding: 0.1rem 0.4rem; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;
-      white-space: nowrap;
-    }
-    .btn {
-      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-      width: 100%; padding: 0.75rem; border-radius: var(--r-sm); border: none;
-      cursor: pointer; font-family: var(--font); font-size: 0.95rem; font-weight: 700;
-      text-decoration: none; transition: all 0.2s; margin-top: 0.5rem;
-    }
-    .btn-primary { background: var(--gold); color: #000; }
-    .btn-primary:hover { background: #e5a820; transform: translateY(-1px); box-shadow: 0 4px 20px var(--gold-glow); }
-    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
-    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
-    .divider { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; color: var(--text3); font-size: 0.8rem; }
-    .divider::before, .divider::after { content:''; flex:1; height:1px; background: var(--border); }
-    .alert { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: var(--r-sm); margin-bottom: 1rem; font-size: 0.85rem; font-weight: 500; }
-    .alert-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
-    @media(max-width:480px) { .form-row { grid-template-columns: 1fr; } .mode-grid { grid-template-columns: 1fr 1fr; } }
-  </style>
-</head>
-<body>
-<div class="auth-container">
-  <div class="auth-brand">
-    <a class="logo">💰 Fin<span>Track</span></a>
-    <p>Your free financial tracking system — built for Zimbabwe</p>
-  </div>
+{% extends "public_base.html" %}
+{% set breadcrumbs = [("Home", url_for('public.index')), ("Create an account", None)] %}
+{% block title %}Create a free account | FinTrack ZW{% endblock %}
+{% block meta_description %}Create a free FinTrack ZW account to track business sales and expenses, personal income and spending, and savings — in USD, ZWG or ZAR.{% endblock %}
 
+{% block content %}
+<div class="auth-container auth-container-wide">
   <div class="auth-card">
-    <h2>Create your account</h2>
-    <p class="sub">Get started in under a minute — no credit card needed</p>
+    <h1>Create your account</h1>
+    <p class="sub">Free to use — set up in under a minute.</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}
-      <div class="alert alert-{{ cat }}">❌ {{ msg }}</div>
+      <div class="alert alert-{{ cat }}" role="alert">{{ msg }}</div>
       {% endfor %}
     {% endwith %}
 
-    <form method="POST" action="{{ url_for('auth.register') }}">
+    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
       <div class="form-row">
         <div class="form-group">
-          <label>Full Name</label>
-          <input type="text" name="username" placeholder="Tendai Moyo" required>
+          <label for="username">Username</label>
+          <input id="username" type="text" name="username" value="{{ form.username }}" required
+                 minlength="2" maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false">
         </div>
         <div class="form-group">
-          <label>Currency</label>
-          <select name="currency">
-            <option value="USD">🇺🇸 USD — US Dollar</option>
-            <option value="ZWG">🇿🇼 ZWG — Zimbabwe Gold</option>
-            <option value="ZAR">🇿🇦 ZAR — South African Rand</option>
+          <label for="currency">Currency</label>
+          <select id="currency" name="currency">
+            {% for code, name in currencies %}
+            <option value="{{ code }}"{% if form.currency == code %} selected{% endif %}>{{ code }} — {{ name }}</option>
+            {% endfor %}
           </select>
         </div>
       </div>
       <div class="form-group">
-        <label>Email Address</label>
-        <input type="email" name="email" placeholder="you@example.com" required>
+        <label for="email">Email address</label>
+        <input id="email" type="email" name="email" value="{{ form.email }}" required maxlength="120" autocomplete="email">
       </div>
       <div class="form-group">
-        <label>Password (min 6 characters)</label>
-        <input type="password" name="password" placeholder="Create a strong password" required minlength="6">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required minlength="{{ min_password_length }}"
+               autocomplete="new-password" aria-describedby="password-hint">
+        <p class="field-hint" id="password-hint">At least {{ min_password_length }} characters.</p>
       </div>
 
-      <div class="form-group">
-        <label>How will you use FinTrack?</label>
+      <fieldset class="form-group mode-fieldset">
+        <legend>How will you use FinTrack?</legend>
         <div class="mode-grid">
-          <div>
-            <input type="radio" name="mode" id="m-biz" value="business" class="mode-radio">
-            <label for="m-biz" class="mode-card">
-              <span class="mode-icon">💼</span>
-              <span class="mode-name">Business</span>
-              <span class="mode-desc">Track sales & expenses</span>
+          {% for value, icon, name, desc in [('business', '💼', 'Business', 'Track sales & expenses'),
+                                            ('both', '🔗', 'Both', 'Full cross-analysis'),
+                                            ('personal', '💳', 'Personal', 'Track income & spending')] %}
+          <div class="mode-option{% if value == 'both' %} recommended{% endif %}">
+            {% if value == 'both' %}<span class="rec-tag">Recommended</span>{% endif %}
+            <input type="radio" name="mode" id="mode-{{ value }}" value="{{ value }}" class="mode-radio visually-hidden"{% if form.mode == value %} checked{% endif %}>
+            <label for="mode-{{ value }}" class="mode-card">
+              <span class="mode-icon" aria-hidden="true">{{ icon }}</span>
+              <span class="mode-name">{{ name }}</span>
+              <span class="mode-desc">{{ desc }}</span>
             </label>
           </div>
-          <div class="recommended">
-            <span class="rec-tag">⭐ Recommended</span>
-            <input type="radio" name="mode" id="m-both" value="both" class="mode-radio" checked>
-            <label for="m-both" class="mode-card">
-              <span class="mode-icon">🔗</span>
-              <span class="mode-name">Both</span>
-              <span class="mode-desc">Full integration</span>
-            </label>
-          </div>
-          <div>
-            <input type="radio" name="mode" id="m-per" value="personal" class="mode-radio">
-            <label for="m-per" class="mode-card">
-              <span class="mode-icon">💳</span>
-              <span class="mode-name">Personal</span>
-              <span class="mode-desc">Track income & spending</span>
-            </label>
-          </div>
+          {% endfor %}
         </div>
-      </div>
+      </fieldset>
 
-      <button type="submit" class="btn btn-primary">Create Account →</button>
+      <button type="submit" class="btn btn-gold btn-block">Create account →</button>
     </form>
 
-    <div class="divider">already have an account?</div>
-    <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Sign In</a>
+    <p class="divider">already have an account?</p>
+    <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" class="btn btn-ghost btn-block">Sign in</a>
   </div>
 </div>
-</body>
-</html>
+{% endblock %}

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Edit Goal — FinTrack ZW{% endblock %}
+{% set breadcrumbs = [("Dashboard", url_for('analytics.dashboard')), ("Goals", url_for('goals.index')), ("Edit goal", None)] %}
+{% block title %}Edit goal: {{ goal.title }} | FinTrack ZW{% endblock %}
+{% block meta_description %}Update a FinTrack ZW goal's title, target, deadline, status or notes.{% endblock %}
 {% block page_title %}Edit Goal{% endblock %}
 
 {% block content %}
@@ -8,20 +10,21 @@
   <p>Update your goal details or mark it complete.</p>
 </div>
 
-<div style="max-width:520px;">
-  <div class="card">
-    <div class="card-title">Goal Details</div>
+<div class="narrow">
+  <section class="card" aria-labelledby="goal-details-heading">
+    <h2 class="card-title" id="goal-details-heading">Goal Details</h2>
     <form method="POST" action="{{ url_for('goals.edit_goal', goal_id=goal.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-group">
-        <label>Title</label>
-        <input type="text" name="title" class="form-control"
-               value="{{ goal.title }}" required maxlength="200" />
+        <label for="goal-title">Title</label>
+        <input id="goal-title" type="text" name="title" class="form-control"
+               value="{{ goal.title }}" required maxlength="200">
       </div>
 
       <div class="form-group">
-        <label>Category</label>
-        <select name="category" class="form-control">
+        <label for="goal-category">Category</label>
+        <select id="goal-category" name="category" class="form-control">
           {% for val, label in goal_categories %}
           <option value="{{ val }}" {% if goal.category == val %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
@@ -29,20 +32,21 @@
       </div>
 
       <div class="form-group">
-        <label>Target Amount ({{ current_user.currency }})</label>
-        <input type="number" name="target_amount" class="form-control"
-               step="0.01" min="0.01" required value="{{ goal.target_amount }}" />
+        <label for="goal-target">Target Amount ({{ current_user.currency }})</label>
+        <input id="goal-target" type="number" name="target_amount" class="form-control"
+               step="0.01" min="0.01" max="1000000000" inputmode="decimal" required
+               value="{{ '%.2f'|format(goal.target_amount) }}">
       </div>
 
       <div class="form-group">
-        <label>Deadline</label>
-        <input type="date" name="deadline" class="form-control"
-               value="{{ goal.deadline.strftime('%Y-%m-%d') if goal.deadline else '' }}" />
+        <label for="goal-deadline">Deadline</label>
+        <input id="goal-deadline" type="date" name="deadline" class="form-control"
+               value="{{ goal.deadline.strftime('%Y-%m-%d') if goal.deadline else '' }}">
       </div>
 
       <div class="form-group">
-        <label>Status</label>
-        <select name="status" class="form-control">
+        <label for="goal-status">Status</label>
+        <select id="goal-status" name="status" class="form-control">
           <option value="active"   {% if goal.status == 'active'   %}selected{% endif %}>Active</option>
           <option value="achieved" {% if goal.status == 'achieved' %}selected{% endif %}>Achieved ✅</option>
           <option value="failed"   {% if goal.status == 'failed'   %}selected{% endif %}>Failed ❌</option>
@@ -50,16 +54,16 @@
       </div>
 
       <div class="form-group">
-        <label>Notes</label>
-        <input type="text" name="notes" class="form-control"
-               value="{{ goal.notes or '' }}" maxlength="500" />
+        <label for="goal-notes">Notes</label>
+        <input id="goal-notes" type="text" name="notes" class="form-control"
+               value="{{ goal.notes or '' }}" maxlength="500">
       </div>
 
-      <div style="display:flex;gap:10px;margin-top:6px;">
-        <button type="submit" class="btn btn-gold" style="flex:1;">💾 Save</button>
-        <a href="{{ url_for('goals.index') }}" class="btn btn-ghost" style="flex:1;text-align:center;">Cancel</a>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Save</button>
+        <a href="{{ url_for('goals.index') }}" class="btn btn-ghost">Cancel</a>
       </div>
     </form>
-  </div>
+  </section>
 </div>
 {% endblock %}

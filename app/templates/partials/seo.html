@@ -1,0 +1,33 @@
+{#- Tags shared by every layout: canonical link, social previews, icons and fonts.
+    Import with context:  {% import "partials/seo.html" as seo with context %} -#}
+{% macro head(title, description, show_canonical=True) -%}
+  {% if show_canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  <meta name="author" content="{{ author_name }}">
+  <meta name="theme-color" content="#080b12">
+
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="FinTrack ZW: track business and personal money in one place, built for Zimbabwe">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <meta name="twitter:image:alt" content="FinTrack ZW: track business and personal money in one place, built for Zimbabwe">
+
+  <link rel="icon" href="{{ url_for('crawlers.favicon') }}" sizes="32x32">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+{%- endmacro %}

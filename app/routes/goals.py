@@ -1,9 +1,9 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
-from datetime import date
 from app import db
 from app.models.goal import Goal
 from app.services.analytics_engine import get_business_summary, get_personal_summary
+from app.validation import clean_text, parse_amount, parse_optional_date
 
 goals_bp = Blueprint('goals', __name__, url_prefix='/goals')
 
@@ -13,6 +13,8 @@ GOAL_CATEGORIES = [
     ('expense_limit', 'Expense Limit (stay under)'),
     ('profit',        'Monthly Profit Target'),
 ]
+GOAL_CATEGORY_KEYS = {key for key, _ in GOAL_CATEGORIES}
+GOAL_STATUSES = ('active', 'achieved', 'failed')
 
 
 def _sync_goal_progress(goal: Goal, user_id: int):
@@ -45,7 +47,32 @@ def _sync_goal_progress(goal: Goal, user_id: int):
             goal.status = 'failed'
 
     except Exception:
-        pass  # Don't crash if analytics fail
+        # Progress sync is a convenience; keep the page working but record what went wrong.
+        current_app.logger.exception('Could not sync progress for goal %s', goal.id)
+
+
+def _read_goal_form(form):
+    """Returns (values, None) or (None, error_message)."""
+    title = clean_text(form.get('title'), 200)
+    if not title:
+        return None, 'Goal title is required.'
+    category = form.get('category', '')
+    if category not in GOAL_CATEGORY_KEYS:
+        return None, 'Choose a valid goal category.'
+    target_amount = parse_amount(form.get('target_amount'))
+    if target_amount is None:
+        return None, 'Enter a target amount greater than 0 with no more than 2 decimal places.'
+    try:
+        deadline = parse_optional_date(form.get('deadline'))
+    except ValueError:
+        return None, 'Enter a valid deadline date.'
+    return {
+        'title': title,
+        'category': category,
+        'target_amount': target_amount,
+        'deadline': deadline,
+        'notes': clean_text(form.get('notes'), 500),
+    }, None
 
 
 @goals_bp.route('/')
@@ -75,37 +102,16 @@ def index():
 @goals_bp.route('/add', methods=['POST'])
 @login_required
 def add_goal():
-    try:
-        title         = request.form['title'].strip()
-        category      = request.form['category']
-        target_amount = float(request.form['target_amount'])
-        notes         = request.form.get('notes', '').strip()
-        deadline_str  = request.form.get('deadline', '')
-        deadline      = date.fromisoformat(deadline_str) if deadline_str else None
+    values, error = _read_goal_form(request.form)
+    if error:
+        flash(error, 'danger')
+        return redirect(url_for('goals.index'))
 
-        if not title:
-            flash('Goal title is required.', 'danger')
-            return redirect(url_for('goals.index'))
-
-        if target_amount <= 0:
-            flash('Target amount must be greater than zero.', 'danger')
-            return redirect(url_for('goals.index'))
-
-        goal = Goal(
-            user_id=current_user.id,
-            title=title,
-            category=category,
-            target_amount=target_amount,
-            notes=notes,
-            deadline=deadline,
-        )
-        _sync_goal_progress(goal, current_user.id)
-        db.session.add(goal)
-        db.session.commit()
-        flash(f'Goal "{title}" created!', 'success')
-    except (KeyError, ValueError) as e:
-        flash(f'Invalid input: {e}', 'danger')
-
+    goal = Goal(user_id=current_user.id, **values)
+    _sync_goal_progress(goal, current_user.id)
+    db.session.add(goal)
+    db.session.commit()
+    flash(f'Goal "{goal.title}" created!', 'success')
     return redirect(url_for('goals.index'))
 
 
@@ -115,19 +121,19 @@ def edit_goal(goal_id):
     goal = Goal.query.filter_by(id=goal_id, user_id=current_user.id).first_or_404()
 
     if request.method == 'POST':
-        try:
-            goal.title         = request.form['title'].strip()
-            goal.category      = request.form['category']
-            goal.target_amount = float(request.form['target_amount'])
-            goal.notes         = request.form.get('notes', '').strip()
-            deadline_str       = request.form.get('deadline', '')
-            goal.deadline      = date.fromisoformat(deadline_str) if deadline_str else None
-            goal.status        = request.form.get('status', goal.status)
+        values, error = _read_goal_form(request.form)
+        status = request.form.get('status', goal.status)
+        if error is None and status not in GOAL_STATUSES:
+            error = 'Choose a valid status.'
+        if error:
+            flash(error, 'danger')
+        else:
+            for field, value in values.items():
+                setattr(goal, field, value)
+            goal.status = status
             db.session.commit()
             flash('Goal updated.', 'success')
             return redirect(url_for('goals.index'))
-        except (KeyError, ValueError) as e:
-            flash(f'Invalid input: {e}', 'danger')
 
     return render_template(
         'dashboard/edit_goal.html',

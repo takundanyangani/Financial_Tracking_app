@@ -9,6 +9,7 @@ Install: pip install reportlab
 
 from io import BytesIO
 from datetime import datetime
+from xml.sax.saxutils import escape
 
 try:
     from reportlab.lib.pagesizes import A4
@@ -114,8 +115,9 @@ def generate_report_pdf(user, biz_data: dict, per_data: dict, cross_data: dict, 
 
     # ── Header ─────────────────────────────────────────────────────────────
     story.append(Paragraph('FinTrack ZW', title_style))
+    # Paragraph text is markup, so user-supplied values must be escaped (a "<" in a name would break the PDF).
     story.append(Paragraph(
-        f'Financial Report for <b>{user.username}</b> &nbsp;|&nbsp; Period: {period_label} &nbsp;|&nbsp; Generated: {datetime.now().strftime("%d %b %Y %H:%M")}',
+        f'Financial Report for <b>{escape(user.username)}</b> &nbsp;|&nbsp; Period: {escape(period_label)} &nbsp;|&nbsp; Generated: {datetime.now().strftime("%d %b %Y %H:%M")}',
         subtitle_style
     ))
     story.append(HRFlowable(width='100%', thickness=1, color=GOLD))
@@ -197,8 +199,9 @@ def generate_report_pdf(user, biz_data: dict, per_data: dict, cross_data: dict, 
     # ── Insights ───────────────────────────────────────────────────────────
     if cross_data['insights']:
         story.append(Paragraph('Financial Insights', section_style))
+        # The emoji icons are left out: the built-in PDF fonts can't draw them and show empty boxes instead.
         for ins in cross_data['insights']:
-            story.append(Paragraph(f'{ins["icon"]}  {ins["text"]}', insight_style))
+            story.append(Paragraph(f'•&nbsp; {escape(ins["text"])}', insight_style))
             story.append(Spacer(1, 0.15*cm))
 
     # ── Footer ─────────────────────────────────────────────────────────────

@@ -1,0 +1,78 @@
+{% extends "public_base.html" %}
+{% block title %}FinTrack ZW — Financial tracking for Zimbabwe's businesses and households{% endblock %}
+{% block meta_description %}Track business sales and expenses, personal income and spending, and savings in one free app built for Zimbabwe. Get insights, a health score, forecasts and PDF reports.{% endblock %}
+{% block structured_data %}
+  <script type="application/ld+json">{{ structured_data|tojson }}</script>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Built for Zimbabwe's informal economy</p>
+    <h1>Know where your money goes — in your business and at home</h1>
+    <p class="hero-lead">FinTrack ZW records your sales, expenses, income and savings in one place, then compares your business profit with your personal spending so you can see what's really happening with your money.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-gold">Create a free account</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Sign in</a>
+    </div>
+    <p class="hero-note">Record in USD, ZWG or ZAR &middot; Works on phones and computers</p>
+  </div>
+</section>
+
+<section class="landing-section" aria-labelledby="how-it-works">
+  <h2 id="how-it-works">How it works</h2>
+  <ol class="steps">
+    <li class="step-card">
+      <span class="step-number" aria-hidden="true">1</span>
+      <h3>Choose your mode</h3>
+      <p>Track your business, your personal finances, or both together for the full cross-analysis.</p>
+    </li>
+    <li class="step-card">
+      <span class="step-number" aria-hidden="true">2</span>
+      <h3>Record each day</h3>
+      <p>Add sales, expenses and income in seconds, with categories made for small traders.</p>
+    </li>
+    <li class="step-card">
+      <span class="step-number" aria-hidden="true">3</span>
+      <h3>See what it means</h3>
+      <p>Your dashboard shows profit, savings rate, a 0–100 health score and plain-language tips.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="landing-section" aria-labelledby="features">
+  <h2 id="features">Everything in one place</h2>
+  <div class="feature-grid">
+    <article class="feature-card">
+      <h3>💼 Business records</h3>
+      <p>Track sales and expenses by category and see your net profit for any week, month, quarter or year.</p>
+    </article>
+    <article class="feature-card">
+      <h3>💳 Personal finance</h3>
+      <p>Log income and spending across everyday categories and watch your savings rate.</p>
+    </article>
+    <article class="feature-card">
+      <h3>🔗 Cross-analysis</h3>
+      <p>Warns you when personal spending eats into business profit — a common trap for informal traders.</p>
+    </article>
+    <article class="feature-card">
+      <h3>🎯 Goals</h3>
+      <p>Set savings, revenue, profit or spending-limit targets that update automatically from your records.</p>
+    </article>
+    <article class="feature-card">
+      <h3>🤖 Forecasts</h3>
+      <p>Linear-regression forecasts for revenue and profit, spending trends, and unusual transaction alerts.</p>
+    </article>
+    <article class="feature-card">
+      <h3>📄 PDF reports</h3>
+      <p>Download a clean report of your finances for any period to keep or share.</p>
+    </article>
+  </div>
+</section>
+
+<section class="landing-cta" aria-labelledby="get-started">
+  <h2 id="get-started">Start tracking in under a minute</h2>
+  <p>Free to use. New to the app? Read the <a href="{{ url_for('help.index') }}">help and user guide</a>.</p>
+  <a href="{{ url_for('auth.register') }}" class="btn btn-gold">Create your account</a>
+</section>
+{% endblock %}

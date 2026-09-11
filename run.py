@@ -1,13 +1,14 @@
-from app import create_app, db
-from app.models.user import User
-from app.models.business import BusinessRecord
-from app.models.personal import PersonalRecord
-from app.models.goal import Goal
+"""
+Local development entry point:  python run.py
 
-app = create_app('development')
+Uses the development config unless FLASK_CONFIG says otherwise. In production run the
+app factory with a real server instead, e.g.  gunicorn "app:create_app()"  (production config).
+"""
+import os
 
-with app.app_context():
-    db.create_all()
+from app import create_app
+
+app = create_app(os.environ.get('FLASK_CONFIG', 'development'))
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=app.debug, port=int(os.environ.get('PORT', 5000)))

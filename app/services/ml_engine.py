@@ -275,15 +275,16 @@ def analyse_spending_trend(user_id: int) -> dict:
     if len(valid_ma) >= 2:
         delta = valid_ma[-1] - valid_ma[0]
         avg   = float(np.mean(arr)) or 1
+        # The page shows a matching icon next to each message, so the text has none.
         if delta > avg * 0.05:
             trend   = 'up'
-            message = '⚠️ Your personal spending has been rising over recent months. Consider reviewing your budget.'
+            message = 'Your personal spending has been rising over recent months. Consider reviewing your budget.'
         elif delta < -avg * 0.05:
             trend   = 'down'
-            message = '✅ Great work — your personal spending has been declining over recent months.'
+            message = 'Great work — your personal spending has been declining over recent months.'
         else:
             trend   = 'flat'
-            message = 'ℹ️ Your spending is relatively stable month to month.'
+            message = 'Your spending is relatively stable month to month.'
     else:
         trend   = 'flat'
         message = 'Not enough data for a trend conclusion yet.'

@@ -1,4 +1,6 @@
-from flask import Blueprint, render_template, request, send_file, flash, redirect, url_for
+import re
+
+from flask import Blueprint, render_template, request, send_file, flash, redirect, url_for, current_app
 from flask_login import login_required, current_user
 from io import BytesIO
 from app.services.analytics_engine import get_cross_analysis, get_monthly_comparison
@@ -20,7 +22,7 @@ PERIOD_OPTIONS = [
 @login_required
 def dashboard():
     period = request.args.get('period', 'month')
-    data   = get_cross_analysis(current_user.id, period=period)
+    data   = get_cross_analysis(current_user.id, period=period, currency=current_user.currency)
     return render_template(
         'dashboard/home.html',
         data=data,
@@ -33,7 +35,7 @@ def dashboard():
 @login_required
 def report():
     period     = request.args.get('period', 'all')
-    cross_data = get_cross_analysis(current_user.id, period=period)
+    cross_data = get_cross_analysis(current_user.id, period=period, currency=current_user.currency)
     comparison = get_monthly_comparison(current_user.id)
     ml_data    = get_ml_summary(current_user.id)
 
@@ -56,21 +58,25 @@ def export_pdf():
         return redirect(url_for('analytics.report'))
 
     period     = request.args.get('period', 'all')
-    cross_data = get_cross_analysis(current_user.id, period=period)
+    cross_data = get_cross_analysis(current_user.id, period=period, currency=current_user.currency)
     biz_data   = cross_data['business']
     per_data   = cross_data['personal']
 
     try:
         pdf_bytes = generate_report_pdf(current_user, biz_data, per_data, cross_data, period)
-        return send_file(
-            BytesIO(pdf_bytes),
-            mimetype='application/pdf',
-            as_attachment=True,
-            download_name=f'fintrack-report-{current_user.username}-{period}.pdf',
-        )
-    except Exception as e:
-        flash(f'PDF generation failed: {e}', 'danger')
+    except Exception:
+        current_app.logger.exception('PDF generation failed for user %s', current_user.id)
+        flash('Sorry, the PDF report could not be generated. Please try again.', 'danger')
         return redirect(url_for('analytics.report'))
+
+    safe_name = re.sub(r'[^A-Za-z0-9]+', '-', current_user.username).strip('-').lower() or 'report'
+    safe_period = re.sub(r'[^A-Za-z0-9-]+', '', period) or 'all'
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f'fintrack-report-{safe_name}-{safe_period}.pdf',
+    )
 
 
 @analytics_bp.route('/ml')

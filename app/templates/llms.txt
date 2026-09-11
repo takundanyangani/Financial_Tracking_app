@@ -1,0 +1,19 @@
+# FinTrack ZW
+
+> FinTrack ZW is a free web app for informal businesses and individuals in Zimbabwe. It records business sales and expenses and personal income and spending, then cross-analyses them to produce insights, a 0–100 financial health score, goals, forecasts and PDF reports.
+
+Each user's financial records are private and only visible after signing in, so the public pages below are the only content to index.
+
+## Public pages
+
+- [Home]({{ urls.home }}): what the app does, how it works and its features
+- [Help and user guide]({{ urls.help }}): tracking modes, business and personal modules, analytics, insights and FAQs
+- [Create an account]({{ urls.register }}): free sign-up with USD, ZWG or ZAR as the display currency
+- [Sign in]({{ urls.login }}): access an existing account
+
+## Details
+
+- Tracking modes: business only, personal only, or both (with cross-analysis)
+- Forecasts use linear regression on up to 12 months of records; anomaly detection uses z-scores
+- Built with Python, Flask, SQLAlchemy and Chart.js
+- [Source code](https://github.com/takundanyangani/Financial_Tracking_app): MIT licensed, by Takunda Nyangani, Midlands State University

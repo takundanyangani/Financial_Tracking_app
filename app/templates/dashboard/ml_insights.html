@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block title %}AI Predictions — FinTrack ZW{% endblock %}
+{% set breadcrumbs = [("Dashboard", url_for('analytics.dashboard')), ("AI Predictions", None)] %}
+{% if ml.revenue_forecast.sufficient_data or ml.profit_forecast.sufficient_data or ml.spending_trend.sufficient_data %}{% set uses_charts = true %}{% endif %}
+{% block title %}AI Predictions | FinTrack ZW{% endblock %}
+{% block meta_description %}Revenue and profit forecasts, spending trends and unusual-transaction alerts built from your own FinTrack ZW records.{% endblock %}
 {% block page_title %}AI Predictions{% endblock %}
 
 {% block content %}
@@ -9,9 +12,9 @@
 </div>
 
 <!-- ── Revenue Forecast ── -->
-<div class="card" style="margin-bottom:20px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-    <div class="card-title" style="margin-bottom:0;">📊 Revenue Forecast (Next 3 Months)</div>
+<section class="card mb-20" aria-labelledby="revenue-heading">
+  <div class="flex justify-between items-center gap-8 mb-12">
+    <h2 class="card-title" id="revenue-heading">📊 Revenue Forecast (Next 3 Months)</h2>
     {% if ml.revenue_forecast.sufficient_data %}
     <span class="badge {% if ml.revenue_forecast.trend == 'up' %}badge-green{% elif ml.revenue_forecast.trend == 'down' %}badge-red{% else %}badge-gold{% endif %}">
       {% if ml.revenue_forecast.trend == 'up' %}▲ Upward trend{% elif ml.revenue_forecast.trend == 'down' %}▼ Downward trend{% else %}→ Flat trend{% endif %}
@@ -21,25 +24,25 @@
   </div>
 
   {% if ml.revenue_forecast.sufficient_data %}
-    <div class="text-sm text-muted" style="margin-bottom:12px;">
+    <p class="text-sm text-muted mb-12">
       Model confidence (R²): <strong>{{ (ml.revenue_forecast.r2_score * 100)|round|int }}%</strong>
-      &nbsp;·&nbsp; Based on 12 months of sales history
-    </div>
-    <div class="chart-container" style="height:240px;">
-      <canvas id="revForecastChart"></canvas>
+      &nbsp;·&nbsp; Based on the last 12 months of sales
+    </p>
+    <div class="chart-container medium">
+      <canvas id="revForecastChart" role="img" aria-label="Bar chart of monthly sales for the last 12 months and forecast sales for the next 3 months"></canvas>
     </div>
   {% else %}
     <div class="insight-card insight-info">
-      <span class="icon">ℹ️</span>
+      <span class="icon" aria-hidden="true">ℹ️</span>
       <span>{{ ml.revenue_forecast.reason }}</span>
     </div>
   {% endif %}
-</div>
+</section>
 
 <!-- ── Profit Forecast ── -->
-<div class="card" style="margin-bottom:20px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-    <div class="card-title" style="margin-bottom:0;">💰 Profit Forecast (Next 3 Months)</div>
+<section class="card mb-20" aria-labelledby="profit-heading">
+  <div class="flex justify-between items-center gap-8 mb-12">
+    <h2 class="card-title" id="profit-heading">💰 Profit Forecast (Next 3 Months)</h2>
     {% if ml.profit_forecast.sufficient_data %}
     <span class="badge {% if ml.profit_forecast.trend == 'up' %}badge-green{% elif ml.profit_forecast.trend == 'down' %}badge-red{% else %}badge-gold{% endif %}">
       {% if ml.profit_forecast.trend == 'up' %}▲ Growing{% elif ml.profit_forecast.trend == 'down' %}▼ Declining{% else %}→ Stable{% endif %}
@@ -48,61 +51,57 @@
   </div>
 
   {% if ml.profit_forecast.sufficient_data %}
-    <div class="chart-container" style="height:240px;">
-      <canvas id="profForecastChart"></canvas>
+    <div class="chart-container medium">
+      <canvas id="profForecastChart" role="img" aria-label="Bar chart of monthly profit for the last 12 months and forecast profit for the next 3 months"></canvas>
     </div>
   {% else %}
     <div class="insight-card insight-info">
-      <span class="icon">ℹ️</span>
+      <span class="icon" aria-hidden="true">ℹ️</span>
       <span>{{ ml.profit_forecast.reason }}</span>
     </div>
   {% endif %}
-</div>
+</section>
 
 <!-- ── Spending Trend ── -->
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-title" style="margin-bottom:8px;">📉 Personal Spending Trend</div>
+<section class="card mb-20" aria-labelledby="trend-heading">
+  <h2 class="card-title" id="trend-heading">📉 Personal Spending Trend</h2>
   {% if ml.spending_trend.sufficient_data %}
-    <div class="insight-card
-      {% if ml.spending_trend.trend == 'up' %}insight-warning
-      {% elif ml.spending_trend.trend == 'down' %}insight-success
-      {% else %}insight-info{% endif %}" style="margin-bottom:14px;">
-      <span class="icon">
-        {% if ml.spending_trend.trend == 'up' %}⚠️{% elif ml.spending_trend.trend == 'down' %}✅{% else %}ℹ️{% endif %}
-      </span>
+    <div class="insight-card {% if ml.spending_trend.trend == 'up' %}insight-warning{% elif ml.spending_trend.trend == 'down' %}insight-success{% else %}insight-info{% endif %}">
+      <span class="icon" aria-hidden="true">{% if ml.spending_trend.trend == 'up' %}⚠️{% elif ml.spending_trend.trend == 'down' %}✅{% else %}ℹ️{% endif %}</span>
       <span>{{ ml.spending_trend.message }}</span>
     </div>
-    <div class="chart-container" style="height:220px;">
-      <canvas id="spendTrendChart"></canvas>
+    <div class="chart-container short">
+      <canvas id="spendTrendChart" role="img" aria-label="Line chart of monthly personal spending with a 3-month moving average"></canvas>
     </div>
   {% else %}
     <div class="insight-card insight-info">
-      <span class="icon">ℹ️</span>
+      <span class="icon" aria-hidden="true">ℹ️</span>
       <span>{{ ml.spending_trend.reason }}</span>
     </div>
   {% endif %}
-</div>
+</section>
 
 <!-- ── Anomaly Detection ── -->
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-title" style="margin-bottom:8px;">🚨 Anomaly Detection</div>
+<section class="card mb-20" aria-labelledby="anomaly-heading">
+  <h2 class="card-title" id="anomaly-heading">🚨 Anomaly Detection</h2>
   {% if ml.anomalies.sufficient_data %}
-    <div class="insight-card {% if ml.anomalies.total_flagged > 0 %}insight-warning{% else %}insight-success{% endif %}"
-         style="margin-bottom:14px;">
-      <span class="icon">{% if ml.anomalies.total_flagged > 0 %}⚠️{% else %}✅{% endif %}</span>
+    <div class="insight-card {% if ml.anomalies.total_flagged > 0 %}insight-warning{% else %}insight-success{% endif %}">
+      <span class="icon" aria-hidden="true">{% if ml.anomalies.total_flagged > 0 %}⚠️{% else %}✅{% endif %}</span>
       <span>{{ ml.anomalies.summary }}</span>
     </div>
 
-    {% if ml.anomalies.business_anomalies %}
-    <div class="card-title" style="margin-top:14px;">Business — Unusual Transactions</div>
+    {% for title, rows, positive_type in [('Business — Unusual Transactions', ml.anomalies.business_anomalies, 'sale'),
+                                          ('Personal — Unusual Transactions', ml.anomalies.personal_anomalies, 'income')] %}
+    {% if rows %}
+    <h3 class="card-title mt-16">{{ title }}</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+        <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
         <tbody>
-          {% for r in ml.anomalies.business_anomalies %}
+          {% for r in rows %}
           <tr>
             <td class="text-sm text-muted">{{ r.date.strftime('%d %b %Y') }}</td>
-            <td><span class="badge {% if r.record_type == 'sale' %}badge-green{% else %}badge-red{% endif %}">{{ r.record_type }}</span></td>
+            <td><span class="badge {% if r.record_type == positive_type %}badge-green{% else %}badge-red{% endif %}">{{ r.record_type }}</span></td>
             <td>{{ r.category }}</td>
             <td class="text-sm text-muted">{{ r.description or '—' }}</td>
             <td class="font-bold text-red">{{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}</td>
@@ -112,59 +111,36 @@
       </table>
     </div>
     {% endif %}
-
-    {% if ml.anomalies.personal_anomalies %}
-    <div class="card-title" style="margin-top:16px;">Personal — Unusual Transactions</div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
-        <tbody>
-          {% for r in ml.anomalies.personal_anomalies %}
-          <tr>
-            <td class="text-sm text-muted">{{ r.date.strftime('%d %b %Y') }}</td>
-            <td><span class="badge {% if r.record_type == 'income' %}badge-green{% else %}badge-red{% endif %}">{{ r.record_type }}</span></td>
-            <td>{{ r.category }}</td>
-            <td class="text-sm text-muted">{{ r.description or '—' }}</td>
-            <td class="font-bold text-red">{{ current_user.currency }} {{ '{:,.2f}'.format(r.amount) }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% endif %}
+    {% endfor %}
 
     {% if not ml.anomalies.business_anomalies and not ml.anomalies.personal_anomalies %}
-    <div class="text-sm text-muted" style="padding:16px 0;">No anomalous transactions found.</div>
+    <p class="text-sm text-muted">No anomalous transactions found.</p>
     {% endif %}
 
   {% else %}
     <div class="insight-card insight-info">
-      <span class="icon">ℹ️</span>
+      <span class="icon" aria-hidden="true">ℹ️</span>
       <span>{{ ml.anomalies.reason }}</span>
     </div>
   {% endif %}
-</div>
+</section>
 
 <!-- ── How ML Works explanation ── -->
-<div class="card" style="border-left:4px solid var(--purple);">
-  <div class="card-title">🔬 How These Predictions Work</div>
-  <div style="font-size:.85rem;line-height:1.8;color:var(--text-muted);">
-    <p><strong style="color:var(--text);">Revenue & Profit Forecasting</strong> — Uses <em>linear regression</em> on your last 12 months of data to project the next 3 months. The R² score shows how well the trend line fits your data (100% = perfect fit).</p>
-    <p style="margin-top:8px;"><strong style="color:var(--text);">Spending Trend</strong> — Applies a <em>3-month moving average</em> to smooth out spikes and reveal the underlying direction of your spending.</p>
-    <p style="margin-top:8px;"><strong style="color:var(--text);">Anomaly Detection</strong> — Uses <em>z-scores</em> to flag transactions more than 2 standard deviations above your average. These are statistically unusual and worth reviewing.</p>
-    <p style="margin-top:8px;">All predictions improve as you add more data. Aim for at least 3–6 months of records for reliable forecasts.</p>
+<section class="card accent-purple" aria-labelledby="how-heading">
+  <h2 class="card-title" id="how-heading">🔬 How These Predictions Work</h2>
+  <div class="prose">
+    <p><strong>Revenue &amp; Profit Forecasting</strong> — Uses <em>linear regression</em> on your last 12 months of data to project the next 3 months. The R² score shows how well the trend line fits your data (100% = perfect fit).</p>
+    <p><strong>Spending Trend</strong> — Applies a <em>3-month moving average</em> to smooth out spikes and reveal the underlying direction of your spending.</p>
+    <p><strong>Anomaly Detection</strong> — Uses <em>z-scores</em> to flag transactions more than 2 standard deviations above your average. These are statistically unusual and worth reviewing.</p>
+    <p>All predictions improve as you add more data. Aim for at least 3–6 months of records for reliable forecasts.</p>
   </div>
-</div>
+</section>
 
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
-var HIST_COLOR    = '#3b82f680';
-var FORECAST_COLOR= '#f0b42980';
-var HIST_BORDER   = '#3b82f6';
-var FORE_BORDER   = '#f0b429';
-
+{% if uses_charts is defined %}
+<script nonce="{{ csp_nonce() }}">
 function makeChartData(histLabels, histVals, foreLabels, foreVals) {
   return {
     labels: histLabels.concat(foreLabels),
@@ -172,34 +148,23 @@ function makeChartData(histLabels, histVals, foreLabels, foreVals) {
       {
         label: 'Historical',
         data:  histVals.concat(new Array(foreLabels.length).fill(null)),
-        backgroundColor: HIST_COLOR,
-        borderColor: HIST_BORDER,
+        backgroundColor: '#3b82f680',
+        borderColor: '#3b82f6',
         borderWidth: 2,
         borderRadius: 4,
-        type: 'bar',
       },
       {
         label: 'Forecast',
         data:  new Array(histLabels.length).fill(null).concat(foreVals),
-        backgroundColor: FORECAST_COLOR,
-        borderColor: FORE_BORDER,
+        backgroundColor: '#f0b42980',
+        borderColor: '#f0b429',
         borderWidth: 2,
         borderRadius: 4,
-        type: 'bar',
-        borderDash: [4, 4],
       }
     ]
   };
 }
-
-var chartOptions = {
-  responsive: true, maintainAspectRatio: false,
-  plugins: { legend: { labels: { color:'var(--text)', font:{family:'Outfit'} } } },
-  scales: {
-    x: { ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} },
-    y: { ticks:{color:'var(--text-muted)'}, grid:{color:'var(--border)'} }
-  }
-};
+var chartOptions = { responsive: true, maintainAspectRatio: false };
 
 {% if ml.revenue_forecast.sufficient_data %}
 new Chart(document.getElementById('revForecastChart'), {
@@ -259,4 +224,5 @@ new Chart(document.getElementById('spendTrendChart'), {
 });
 {% endif %}
 </script>
+{% endif %}
 {% endblock %}

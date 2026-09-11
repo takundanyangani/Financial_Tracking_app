@@ -1,5 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Settings — FinTrack ZW{% endblock %}
+{% set breadcrumbs = [("Dashboard", url_for('analytics.dashboard')), ("Settings", None)] %}
+{% block title %}Settings | FinTrack ZW{% endblock %}
+{% block meta_description %}Manage your FinTrack ZW profile, tracking mode, currency, theme, news personalisation and password.{% endblock %}
 {% block page_title %}Settings{% endblock %}
 
 {% block content %}
@@ -8,18 +10,19 @@
   <p>Manage your profile, appearance, location, and security settings.</p>
 </div>
 
-<div class="grid-2" style="gap:24px;align-items:start;">
+<div class="grid-2 align-start">
 
   <!-- ── Profile & Preferences ── -->
   <div>
-    <div class="card mb-20">
-      <div class="card-title">Profile & Preferences</div>
+    <section class="card mb-20" aria-labelledby="profile-heading">
+      <h2 class="card-title" id="profile-heading">Profile &amp; Preferences</h2>
       <form method="POST" action="{{ url_for('auth.settings') }}">
-        <input type="hidden" name="action" value="profile" />
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="profile">
 
         <div class="form-group">
-          <label>Tracking Mode</label>
-          <select name="mode" class="form-control">
+          <label for="mode">Tracking Mode</label>
+          <select id="mode" name="mode" class="form-control">
             <option value="business" {% if current_user.mode == 'business' %}selected{% endif %}>Business only</option>
             <option value="personal" {% if current_user.mode == 'personal' %}selected{% endif %}>Personal only</option>
             <option value="both"     {% if current_user.mode == 'both'     %}selected{% endif %}>Both (recommended)</option>
@@ -27,129 +30,120 @@
         </div>
 
         <div class="form-group">
-          <label>Currency</label>
-          <select name="currency" class="form-control">
-            <option value="USD" {% if current_user.currency == 'USD' %}selected{% endif %}>USD — US Dollar</option>
-            <option value="ZWG" {% if current_user.currency == 'ZWG' %}selected{% endif %}>ZWG — Zimbabwe Gold</option>
-            <option value="ZAR" {% if current_user.currency == 'ZAR' %}selected{% endif %}>ZAR — South African Rand</option>
+          <label for="currency">Currency</label>
+          <select id="currency" name="currency" class="form-control" aria-describedby="currency-hint">
+            {% for code, name in currencies %}
+            <option value="{{ code }}" {% if current_user.currency == code %}selected{% endif %}>{{ code }} — {{ name }}</option>
+            {% endfor %}
           </select>
+          <p class="field-hint" id="currency-hint">Changes how amounts are labelled; it does not convert existing records.</p>
         </div>
 
         <!-- ── Theme Preference ── -->
-        <div class="form-group">
-          <label>Display Theme</label>
-          <div style="display:flex;gap:10px;margin-top:6px;">
+        <fieldset class="form-group">
+          <legend>Display Theme</legend>
+          <div class="theme-options">
             {% for val, label, icon in [('dark','Dark Mode','🌙'), ('light','Light Mode','☀️'), ('system','Use System Setting','💻')] %}
-            <label style="
-              flex:1; display:flex; flex-direction:column; align-items:center;
-              gap:6px; padding:12px 8px; border-radius:8px; cursor:pointer;
-              border:2px solid {% if current_user.theme == val %}var(--gold){% else %}var(--border){% endif %};
-              background:{% if current_user.theme == val %}var(--gold-dim){% else %}var(--surface2){% endif %};
-              transition:border-color .2s;
-              text-align:center;
-            ">
-              <input type="radio" name="theme" value="{{ val }}"
-                     {% if current_user.theme == val %}checked{% endif %}
-                     style="display:none;"
-                     onchange="this.closest('form').querySelectorAll('[data-theme-card]').forEach(function(el){el.style.borderColor='var(--border)';el.style.background='var(--surface2)'});this.closest('label').style.borderColor='var(--gold)';this.closest('label').style.background='var(--gold-dim)';"
-              />
-              <span style="font-size:1.4rem;">{{ icon }}</span>
-              <span style="font-size:.78rem;font-weight:600;color:var(--text);">{{ label }}</span>
+            <label class="theme-option">
+              <input type="radio" name="theme" value="{{ val }}" class="visually-hidden"
+                     {% if current_user.theme == val %}checked{% endif %}>
+              <span class="theme-icon" aria-hidden="true">{{ icon }}</span>
+              <span class="theme-name">{{ label }}</span>
             </label>
             {% endfor %}
           </div>
-        </div>
+        </fieldset>
 
         <!-- ── Location for News ── -->
-        <div class="card-title" style="margin-top:20px;">Location & News Personalisation</div>
+        <h3 class="card-title mt-20">Location &amp; News Personalisation</h3>
 
         <div class="form-group">
-          <label>Nationality / Country</label>
-          <input type="text" name="nationality" class="form-control"
-                 value="{{ current_user.nationality }}"
-                 placeholder="e.g. Zimbabwe" />
+          <label for="nationality">Nationality / Country</label>
+          <input id="nationality" type="text" name="nationality" class="form-control" maxlength="80"
+                 value="{{ current_user.nationality or '' }}" placeholder="e.g. Zimbabwe">
         </div>
 
         <div class="form-group">
-          <label>Your City / Region</label>
-          <input type="text" name="location" class="form-control"
-                 value="{{ current_user.location }}"
-                 placeholder="e.g. Gweru, Midlands" />
-          <div class="text-xs text-muted mt-4">Used to fetch local business news in the News Feed.</div>
+          <label for="location">Your City / Region</label>
+          <input id="location" type="text" name="location" class="form-control" maxlength="120"
+                 value="{{ current_user.location or '' }}" placeholder="e.g. Gweru, Midlands" aria-describedby="location-hint">
+          <p class="field-hint" id="location-hint">Used to fetch local business news in the News Feed.</p>
         </div>
 
         <div class="form-group">
-          <label>Country Code</label>
-          <select name="country_code" class="form-control">
+          <label for="country_code">Country Code</label>
+          <select id="country_code" name="country_code" class="form-control" aria-describedby="country-hint">
             {% for code, name in country_codes %}
             <option value="{{ code }}" {% if current_user.country_code == code %}selected{% endif %}>{{ name }}</option>
             {% endfor %}
           </select>
-          <div class="text-xs text-muted mt-4">Used to fetch national financial headlines.</div>
+          <p class="field-hint" id="country-hint">Used to fetch national financial headlines.</p>
         </div>
 
         <div class="form-group">
-          <label>Business Industry / Niche</label>
-          <select name="business_niche" class="form-control">
+          <label for="business_niche">Business Industry / Niche</label>
+          <select id="business_niche" name="business_niche" class="form-control" aria-describedby="niche-hint">
             {% for niche in business_niches %}
             <option value="{{ niche }}" {% if current_user.business_niche == niche %}selected{% endif %}>
               {{ niche if niche else '— Not set —' }}
             </option>
             {% endfor %}
           </select>
-          <div class="text-xs text-muted mt-4">If set, you'll see industry news in the News Feed.</div>
+          <p class="field-hint" id="niche-hint">If set, you'll see industry news in the News Feed.</p>
         </div>
 
-        <button type="submit" class="btn btn-gold w-full" style="margin-top:8px;">
-          💾 Save Changes
-        </button>
+        <button type="submit" class="btn btn-gold w-full mt-8">💾 Save Changes</button>
       </form>
-    </div>
+    </section>
   </div>
 
   <!-- ── Password Change ── -->
   <div>
-    <div class="card">
-      <div class="card-title">Change Password</div>
+    <section class="card" aria-labelledby="password-heading">
+      <h2 class="card-title" id="password-heading">Change Password</h2>
       <form method="POST" action="{{ url_for('auth.settings') }}">
-        <input type="hidden" name="action" value="password" />
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
         <div class="form-group">
-          <label>Current Password</label>
-          <input type="password" name="current_password" class="form-control" required />
+          <label for="current_password">Current Password</label>
+          <input id="current_password" type="password" name="current_password" class="form-control" required autocomplete="current-password">
         </div>
         <div class="form-group">
-          <label>New Password</label>
-          <input type="password" name="new_password" class="form-control" required minlength="6" />
+          <label for="new_password">New Password</label>
+          <input id="new_password" type="password" name="new_password" class="form-control" required
+                 minlength="{{ min_password_length }}" autocomplete="new-password" aria-describedby="new-password-hint">
+          <p class="field-hint" id="new-password-hint">At least {{ min_password_length }} characters.</p>
         </div>
         <div class="form-group">
-          <label>Confirm New Password</label>
-          <input type="password" name="confirm_password" class="form-control" required />
+          <label for="confirm_password">Confirm New Password</label>
+          <input id="confirm_password" type="password" name="confirm_password" class="form-control" required autocomplete="new-password">
         </div>
         <button type="submit" class="btn btn-green w-full">🔐 Update Password</button>
       </form>
-    </div>
+    </section>
 
     <!-- Account info card -->
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">Account Info</div>
-      <div style="font-size:.85rem;line-height:1.9;">
+    <section class="card mt-20" aria-labelledby="account-heading">
+      <h2 class="card-title" id="account-heading">Account Info</h2>
+      <div class="account-info">
         <div><span class="text-muted">Username:</span> <strong>{{ current_user.username }}</strong></div>
         <div><span class="text-muted">Email:</span> <strong>{{ current_user.email }}</strong></div>
-        <div><span class="text-muted">Member since:</span> <strong>{{ current_user.created_at.strftime('%d %b %Y') }}</strong></div>
+        <div><span class="text-muted">Member since:</span> <strong>{{ current_user.created_at.strftime('%d %b %Y') if current_user.created_at else '—' }}</strong></div>
         <div><span class="text-muted">Mode:</span> <span class="badge badge-gold">{{ current_user.mode }}</span></div>
         <div><span class="text-muted">Currency:</span> <span class="badge badge-blue">{{ current_user.currency }}</span></div>
       </div>
-    </div>
+    </section>
 
     <!-- API Key notice -->
-    <div class="card" style="margin-top:20px;border-left:4px solid var(--blue);">
-      <div class="card-title">📰 News Feed Setup</div>
-      <div class="text-sm" style="line-height:1.7;">
-        The News Feed uses <strong>NewsAPI.org</strong>.<br />
-        Get your free key at <a href="https://newsapi.org/register" target="_blank">newsapi.org/register</a>, then add it to your <code>.env</code> file:
+    <section class="card mt-20 accent-blue" aria-labelledby="news-setup-heading">
+      <h2 class="card-title" id="news-setup-heading">📰 News Feed Setup</h2>
+      <div class="prose">
+        <p>The News Feed uses <strong>NewsAPI.org</strong>. Whoever runs this FinTrack server can get a free key at
+          <a href="https://newsapi.org/register" rel="noopener noreferrer" target="_blank">newsapi.org/register</a>
+          and add it to the server's <code>.env</code> file:</p>
       </div>
-      <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:10px;font-size:.8rem;color:var(--text);overflow-x:auto;">NEWS_API_KEY=your_key_here</pre>
-    </div>
+      <pre class="code-block">NEWS_API_KEY=your_key_here</pre>
+    </section>
   </div>
 
 </div>

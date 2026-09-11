@@ -2,7 +2,7 @@
 ## Data-Driven Financial Tracking and Decision Support System
 
 **Version:** 1.0.0
-**Author:** [Your Name]
+**Author:** Takunda Stephen Jeremiah Nyangani
 **Institution:** Midlands State University, Zimbabwe
 **Department:** Faculty of Information Science and Technology
 
@@ -72,7 +72,10 @@ The system is divided into four core modules:
 ```
 users (1) ────< business_records (N)
 users (1) ────< personal_records (N)
+users (1) ────< goals (N)
 ```
+
+Money columns use `NUMERIC(12, 2)` so amounts are stored exactly to the cent in MySQL/PostgreSQL.
 
 ---
 
@@ -96,21 +99,21 @@ The core innovation of FinTrack ZW. When in "Both" mode, the system:
 - Calculates a 0–100 Financial Health Score
 
 ### 3.3 Insight Generation Rules
-| Condition | Insight Type | Message |
-|---|---|---|
-| Personal spending > Business profit | Danger | Urgent overspending warning |
-| Profit > 0 but savings <= 0 | Warning | Not saving despite profitability |
-| Savings rate < 10% | Warning | Below minimum savings threshold |
-| Savings rate >= 20% | Success | Healthy savings rate achieved |
-| Spending <= 60% of profit | Success | Strong financial discipline |
+| Condition | Insight Type | Message | Score effect |
+|---|---|---|---|
+| Profit > 0 and personal spending > business profit | Danger | Urgent overspending warning | −20 |
+| Profit > 0 but savings ≤ 0 | Warning | Not saving despite profitability | −10 |
+| 0% < savings rate < 10% | Warning | Below minimum savings threshold | −5 |
+| Savings rate ≥ 20% | Success | Healthy savings rate achieved | +15 |
+| Profit > 0 and spending ≤ 60% of profit | Success | Strong financial discipline | +10 |
+| Any business expenses | Info | Largest expense category and its share | — |
 
 ### 3.4 Financial Health Score
-Calculated on a 0–100 scale:
-- Business profitable: +15 points
-- Savings positive: +15 points
-- Savings rate ≥ 20%: +20 points (≥10%: +10 points)
-- Spending ≤ 80% of profit: +10 points
+Calculated on a 0–100 scale (as implemented in `app/services/analytics_engine.py`):
 - Base score: 50
+- Each rule in the table above adds or subtracts its score effect
+- With no records in the period the score is 0
+- The result is clamped to 0–100: 80+ Excellent, 60–79 Good, 40–59 Fair, below 40 Needs Attention
 
 ---
 
@@ -133,11 +136,14 @@ Calculated on a 0–100 scale:
 
 ## 5. Security
 
-- Passwords hashed using Werkzeug's `generate_password_hash` (PBKDF2-SHA256)
-- Session management via Flask-Login
-- User data isolation — all queries filtered by `user_id`
-- Environment variables used for sensitive config (SECRET_KEY, DATABASE_URL)
-- `.gitignore` excludes `.env` and database files
+- Passwords hashed with Werkzeug's `generate_password_hash` (scrypt by default)
+- Session management via Flask-Login; sessions are reset at sign-in and "remember me" lasts 30 days
+- User data isolation — every query is filtered by `user_id`, so other users' records return 404
+- CSRF protection on every form (Flask-WTF); logout and all data changes use `POST`
+- Server-side validation of every field (amounts, dates, categories, settings) in `app/validation.py`
+- Sign-in rate limiting and safe post-login redirects (no open redirects)
+- Security headers: a nonce-based Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and HSTS over HTTPS
+- The app refuses to start in production without a `SECRET_KEY`; secrets live in `.env`, which `.gitignore` excludes
 
 ---
 
@@ -152,6 +158,7 @@ python run.py
 ### Production (Linux + Gunicorn + Nginx)
 ```bash
 pip install gunicorn
+# create_app() uses the production config by default; set SECRET_KEY, SITE_URL and TRUST_PROXY=1 first
 gunicorn -w 4 "app:create_app()" -b 0.0.0.0:8000
 # Configure Nginx to proxy to port 8000
 ```
@@ -182,10 +189,10 @@ npx cap add android
 npx cap build android
 ```
 
-### Phase 4 (Machine Learning)
-- Spending pattern prediction
-- Anomaly detection for unusual transactions
-- Revenue forecasting using historical trends
+### Phase 4 (Machine Learning) — implemented
+- Spending trend analysis (3-month moving average)
+- Anomaly detection for unusual transactions (z-scores)
+- Revenue and profit forecasting (linear regression)
 
 ---
 

@@ -1,5 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Edit Record — FinTrack ZW{% endblock %}
+{% if record_module == 'business' %}
+  {% set section_name, section_url = "Business Records", url_for('business.index') %}
+  {% set categories = {"sale": sale_cats, "expense": expense_cats} %}
+  {% set form_action = url_for('business.edit_record', record_id=record.id) %}
+{% else %}
+  {% set section_name, section_url = "Personal Finance", url_for('personal.index') %}
+  {% set categories = {"income": income_cats, "expense": expense_cats} %}
+  {% set form_action = url_for('personal.edit_record', record_id=record.id) %}
+{% endif %}
+{% set breadcrumbs = [("Dashboard", url_for('analytics.dashboard')), (section_name, section_url), ("Edit record", None)] %}
+{% block title %}Edit {{ record.category }} record | FinTrack ZW{% endblock %}
+{% block meta_description %}Update the type, category, amount, date or description of a {{ section_name|lower }} record.{% endblock %}
 {% block page_title %}Edit Record{% endblock %}
 
 {% block content %}
@@ -8,19 +19,17 @@
   <p>Update the details below and save your changes.</p>
 </div>
 
-<div style="max-width:520px;">
-  <div class="card">
-    <div class="card-title">Record Details</div>
+<div class="narrow">
+  <section class="card" aria-labelledby="details-heading">
+    <h2 class="card-title" id="details-heading">Record Details</h2>
 
-    {% if record_module == 'business' %}
-    <form method="POST" action="{{ url_for('business.edit_record', record_id=record.id) }}">
-    {% else %}
-    <form method="POST" action="{{ url_for('personal.edit_record', record_id=record.id) }}">
-    {% endif %}
+    <form method="POST" action="{{ form_action }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-group">
-        <label>Type</label>
-        <select name="record_type" class="form-control" id="edit-type" onchange="updateEditCats()">
+        <label for="edit-type">Type</label>
+        <select name="record_type" class="form-control" id="edit-type" data-category-target="edit-category"
+                data-categories='{{ categories|tojson }}'>
           {% if record_module == 'business' %}
             <option value="sale"    {% if record.record_type == 'sale'    %}selected{% endif %}>Sale / Income</option>
             <option value="expense" {% if record.record_type == 'expense' %}selected{% endif %}>Expense</option>
@@ -32,13 +41,10 @@
       </div>
 
       <div class="form-group">
-        <label>Category</label>
+        <label for="edit-category">Category</label>
         <select name="category" class="form-control" id="edit-category">
-          {% if record_module == 'business' %}
-            {% set cats = sale_cats if record.record_type == 'sale' else expense_cats %}
-          {% else %}
-            {% set cats = income_cats if record.record_type == 'income' else expense_cats %}
-          {% endif %}
+          {% set cats = categories.get(record.record_type, []) %}
+          {% if record.category not in cats %}<option selected>{{ record.category }}</option>{% endif %}
           {% for cat in cats %}
             <option {% if record.category == cat %}selected{% endif %}>{{ cat }}</option>
           {% endfor %}
@@ -46,59 +52,30 @@
       </div>
 
       <div class="form-group">
-        <label>Amount ({{ current_user.currency }})</label>
-        <input type="number" name="amount" class="form-control"
-               step="0.01" min="0.01" required
-               value="{{ record.amount }}" />
+        <label for="edit-amount">Amount ({{ current_user.currency }})</label>
+        <input id="edit-amount" type="number" name="amount" class="form-control"
+               step="0.01" min="0.01" max="1000000000" inputmode="decimal" required
+               value="{{ '%.2f'|format(record.amount) }}">
       </div>
 
       <div class="form-group">
-        <label>Date</label>
-        <input type="date" name="date" class="form-control"
-               value="{{ record.date.strftime('%Y-%m-%d') }}" required />
+        <label for="edit-date">Date</label>
+        <input id="edit-date" type="date" name="date" class="form-control"
+               value="{{ record.date.strftime('%Y-%m-%d') }}" required>
       </div>
 
       <div class="form-group">
-        <label>Description</label>
-        <input type="text" name="description" class="form-control"
+        <label for="edit-description">Description</label>
+        <input id="edit-description" type="text" name="description" class="form-control"
                value="{{ record.description or '' }}"
-               placeholder="Optional note…" maxlength="200" />
+               placeholder="Optional note…" maxlength="200">
       </div>
 
-      <div style="display:flex;gap:10px;margin-top:6px;">
-        <button type="submit" class="btn btn-gold" style="flex:1;">💾 Save Changes</button>
-        {% if record_module == 'business' %}
-        <a href="{{ url_for('business.index') }}" class="btn btn-ghost" style="flex:1;text-align:center;">Cancel</a>
-        {% else %}
-        <a href="{{ url_for('personal.index') }}" class="btn btn-ghost" style="flex:1;text-align:center;">Cancel</a>
-        {% endif %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-gold">💾 Save Changes</button>
+        <a href="{{ section_url }}" class="btn btn-ghost">Cancel</a>
       </div>
     </form>
-  </div>
+  </section>
 </div>
-{% endblock %}
-
-{% block extra_scripts %}
-<script>
-{% if record_module == 'business' %}
-var cats1 = {{ sale_cats    | tojson }};
-var cats2 = {{ expense_cats | tojson }};
-var type1 = 'sale';
-{% else %}
-var cats1 = {{ income_cats  | tojson }};
-var cats2 = {{ expense_cats | tojson }};
-var type1 = 'income';
-{% endif %}
-
-var currentCat = '{{ record.category }}';
-
-function updateEditCats() {
-  var type = document.getElementById('edit-type').value;
-  var cats = (type === type1) ? cats1 : cats2;
-  var sel  = document.getElementById('edit-category');
-  sel.innerHTML = cats.map(function(c) {
-    return '<option' + (c === currentCat ? ' selected' : '') + '>' + c + '</option>';
-  }).join('');
-}
-</script>
 {% endblock %}

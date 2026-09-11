@@ -1,117 +1,41 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — FinTrack ZW</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #080b12; --surface: #111827; --surface2: #1a2235; --border: #1e2d42;
-      --border2: #263348; --gold: #f0b429; --gold-dim: rgba(240,180,41,0.12);
-      --gold-glow: rgba(240,180,41,0.3); --green: #10b981;
-      --text: #e2e8f0; --text2: #94a3b8; --text3: #475569;
-      --red: #ef4444; --red-dim: rgba(239,68,68,0.12);
-      --font: 'Outfit', sans-serif; --r: 14px; --r-sm: 8px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font); background: var(--bg); color: var(--text);
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 2rem 1rem;
-    }
-    /* Background grid pattern */
-    body::before {
-      content: ''; position: fixed; inset: 0;
-      background-image: linear-gradient(var(--border) 1px, transparent 1px),
-                        linear-gradient(90deg, var(--border) 1px, transparent 1px);
-      background-size: 48px 48px; opacity: 0.3; pointer-events: none;
-    }
-    .auth-container { width: 100%; max-width: 420px; position: relative; z-index: 1; }
-    .auth-brand { text-align: center; margin-bottom: 2rem; }
-    .auth-brand .logo {
-      font-size: 2rem; font-weight: 800; color: var(--gold); letter-spacing: -1px;
-      text-decoration: none; display: inline-block;
-    }
-    .auth-brand .logo span { color: var(--text); }
-    .auth-brand p { color: var(--text2); font-size: 0.88rem; margin-top: 0.35rem; }
-    .auth-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--r); padding: 2rem; box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    }
-    .auth-card h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem; }
-    .auth-card .sub { color: var(--text3); font-size: 0.85rem; margin-bottom: 1.5rem; }
-    .form-group { margin-bottom: 1rem; }
-    label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.35rem; }
-    input {
-      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
-      color: var(--text); padding: 0.7rem 1rem; border-radius: var(--r-sm);
-      font-family: var(--font); font-size: 0.9rem; outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
-    .remember-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
-    .remember-row input { width: auto; }
-    .remember-row label { text-transform: none; font-size: 0.85rem; color: var(--text2); letter-spacing: 0; }
-    .btn {
-      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-      width: 100%; padding: 0.75rem; border-radius: var(--r-sm); border: none;
-      cursor: pointer; font-family: var(--font); font-size: 0.95rem; font-weight: 700;
-      text-decoration: none; transition: all 0.2s;
-    }
-    .btn-primary { background: var(--gold); color: #000; }
-    .btn-primary:hover { background: #e5a820; transform: translateY(-1px); box-shadow: 0 4px 20px var(--gold-glow); }
-    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); margin-top: 0.75rem; }
-    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
-    .divider { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; color: var(--text3); font-size: 0.8rem; }
-    .divider::before, .divider::after { content:''; flex:1; height:1px; background: var(--border); }
-    .alert {
-      display: flex; align-items: center; gap: 0.5rem;
-      padding: 0.75rem 1rem; border-radius: var(--r-sm); margin-bottom: 1rem;
-      font-size: 0.85rem; font-weight: 500;
-      background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2);
-    }
-    .alert-success { background: rgba(16,185,129,0.12); color: var(--green); border-color: rgba(16,185,129,0.2); }
-  </style>
-</head>
-<body>
-<div class="auth-container">
-  <div class="auth-brand">
-    <a class="logo">💰 Fin<span>Track</span></a>
-    <p>Data-Driven Financial Tracking for Zimbabwe</p>
-  </div>
+{% extends "public_base.html" %}
+{% set breadcrumbs = [("Home", url_for('public.index')), ("Sign in", None)] %}
+{% block title %}Sign in | FinTrack ZW{% endblock %}
+{% block meta_description %}Sign in to FinTrack ZW to see your business profit, personal spending, savings rate and financial health score.{% endblock %}
 
+{% block content %}
+<div class="auth-container">
   <div class="auth-card">
-    <h2>Welcome back</h2>
-    <p class="sub">Sign in to your account to continue</p>
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in with your username or email address.</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}
-      <div class="alert {% if cat == 'success' %}alert-success{% endif %}">
-        {% if cat == 'success' %}✅{% else %}❌{% endif %} {{ msg }}
-      </div>
+      <div class="alert alert-{{ cat }}" role="alert">{{ msg }}</div>
       {% endfor %}
     {% endwith %}
 
-    <form method="POST" action="{{ url_for('auth.login') }}">
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
       <div class="form-group">
-        <label>Email Address</label>
-        <input type="email" name="email" placeholder="you@example.com" required autofocus>
+        <label for="identifier">Username or email</label>
+        <input id="identifier" type="text" name="identifier" value="{{ identifier }}" required autofocus
+               autocomplete="username" autocapitalize="none" spellcheck="false">
       </div>
       <div class="form-group">
-        <label>Password</label>
-        <input type="password" name="password" placeholder="Your password" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password">
       </div>
       <div class="remember-row">
         <input type="checkbox" name="remember" id="remember">
         <label for="remember">Remember me for 30 days</label>
       </div>
-      <button type="submit" class="btn btn-primary">Sign In →</button>
+      <button type="submit" class="btn btn-gold btn-block">Sign in →</button>
     </form>
 
-    <div class="divider">or</div>
-    <a href="{{ url_for('auth.register') }}" class="btn btn-ghost">Create a new account</a>
+    <p class="divider">or</p>
+    <a href="{{ url_for('auth.register', next=next_url) if next_url else url_for('auth.register') }}" class="btn btn-ghost btn-block">Create a new account</a>
   </div>
 </div>
-</body>
-</html>
+{% endblock %}

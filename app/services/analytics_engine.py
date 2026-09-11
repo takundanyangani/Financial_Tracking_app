@@ -258,7 +258,7 @@ def get_monthly_comparison(user_id: int) -> dict:
 
 # ── Cross Analysis ───────────────────────────────────────────────────────────
 
-def get_cross_analysis(user_id: int, period: str = 'all') -> dict:
+def get_cross_analysis(user_id: int, period: str = 'all', currency: str = 'USD') -> dict:
     biz = get_business_summary(user_id, period=period)
     per = get_personal_summary(user_id, period=period)
 
@@ -276,7 +276,7 @@ def get_cross_analysis(user_id: int, period: str = 'all') -> dict:
         insights.append({
             'type': 'danger',
             'icon': '🚨',
-            'text': f'Your personal spending (${spending:,.2f}) exceeds your business profit (${profit:,.2f}). You are running at a net loss.'
+            'text': f'Your personal spending ({currency} {spending:,.2f}) exceeds your business profit ({currency} {profit:,.2f}). You are running at a net loss.'
         })
         score -= 20
 
@@ -324,7 +324,7 @@ def get_cross_analysis(user_id: int, period: str = 'all') -> dict:
         insights.append({
             'type': 'info',
             'icon': '📊',
-            'text': f'Your largest business expense category is "{top_cat}" at ${top_val:,.2f} ({pct:.0f}% of total expenses).'
+            'text': f'Your largest business expense category is "{top_cat}" at {currency} {top_val:,.2f} ({pct:.0f}% of total expenses).'
         })
 
     # Rule 7 — no data at all

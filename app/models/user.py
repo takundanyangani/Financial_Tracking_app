@@ -1,7 +1,7 @@
 from app import db, login_manager
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime
+from app.utils import utcnow
 
 
 class User(UserMixin, db.Model):
@@ -28,7 +28,7 @@ class User(UserMixin, db.Model):
     # Business niche — used to fetch industry-specific news
     business_niche = db.Column(db.String(120), default='')    # e.g. "agriculture", "retail", "tech"
 
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     # Relationships
     business_records = db.relationship('BusinessRecord', backref='user', lazy=True, cascade='all, delete-orphan')
@@ -47,4 +47,7 @@ class User(UserMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    try:
+        return db.session.get(User, int(user_id))
+    except (TypeError, ValueError):
+        return None

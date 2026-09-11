@@ -1,0 +1,18 @@
+{#- Circular 0–100 financial health score. Expects `data` from get_cross_analysis(). -#}
+{% set score = data.health_score %}
+{% set color = '#10b981' if score >= 60 else ('#f0b429' if score >= 40 else '#ef4444') %}
+<section class="card health-card" aria-labelledby="health-heading">
+  <svg viewBox="0 0 120 120" width="130" height="130" role="img" aria-label="Financial health score: {{ score }} out of 100, {{ data.health_label }}">
+    <circle class="health-ring-track" cx="60" cy="60" r="52" fill="none" stroke-width="12"/>
+    <circle cx="60" cy="60" r="52" fill="none"
+            stroke="{{ color }}" stroke-width="12"
+            stroke-dasharray="{{ (score / 100 * 326.7)|round(1) }} 326.7"
+            stroke-dashoffset="81.7"
+            stroke-linecap="round"
+            transform="rotate(-90 60 60)"/>
+    <text x="60" y="55" text-anchor="middle" font-size="22" font-weight="700" fill="{{ color }}" font-family="Outfit, sans-serif">{{ score }}</text>
+    <text class="health-ring-sub" x="60" y="73" text-anchor="middle" font-size="9" font-family="Outfit, sans-serif">/ 100</text>
+  </svg>
+  <div class="health-label">{{ data.health_label }}</div>
+  <h2 class="text-muted text-sm mt-4" id="health-heading">Financial Health Score</h2>
+</section>

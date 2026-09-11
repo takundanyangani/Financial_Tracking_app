@@ -66,13 +66,17 @@ def _clean_articles(articles: list, limit: int = 8) -> list:
             continue
         seen.add(title)
 
+        image = a.get('urlToImage') or ''
+        url = a.get('url') or '#'
         result.append({
             'title':       title,
             'description': (a.get('description') or '')[:200],
-            'url':         a.get('url', '#'),
-            'source':      a.get('source', {}).get('name', 'Unknown'),
-            'published_at':a.get('publishedAt', '')[:10],  # Just the date portion
-            'image':       a.get('urlToImage') or '',
+            # Only http(s) links are kept, so a "javascript:" URL from the feed can never become a link.
+            'url':         url if url.startswith(('https://', 'http://')) else '#',
+            'source':      (a.get('source') or {}).get('name') or 'Unknown',
+            'published_at':(a.get('publishedAt') or '')[:10],  # Just the date portion
+            # HTTPS images only: avoids mixed-content warnings and matches the Content-Security-Policy.
+            'image':       image if image.startswith('https://') else '',
         })
         if len(result) >= limit:
             break
